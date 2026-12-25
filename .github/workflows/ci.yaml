@@ -14,7 +14,7 @@ jobs:
       - name: Scripts
         run: for f in web/*.js; do node --check "$f"; done
       - name: MIDI and sound analysis
-        run: node --test tests/audio.test.mjs
+        run: node --test tests/audio.test.mjs tests/themes.test.mjs
       - name: Browser # the runner's own Chrome
         env:
           CHANNEL: chrome

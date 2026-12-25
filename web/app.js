@@ -53,7 +53,8 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.datase
 function show(t){tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('.tab').forEach(p=>p.hidden=p.id!=='t-'+t);ui()}
 $('tray').innerHTML=Object.entries(PARTS).map(([k,p])=>`<button data-type="${k}"><canvas width="200" height="140"></canvas>${p.name}</button>`).join('');
 $('layouts').innerHTML=Object.entries(LAYOUTS).map(([k,L])=>`<button data-l="${k}"><span class="mini">${L.map(([t,x,y,w,h])=>`<i style="left:${x/.36}%;top:${y/.64}%;width:${w/.36}%;height:${h/.64}%"></i>`).join('')}</span>${k}</button>`).join('');
-$('schemes').innerHTML=Object.entries(SCHEMES).map(([k,c])=>`<button data-p="${k}"><span class="sw" style="background:${c[0]}">${[1,2,3,4].map(i=>`<i style="background:${c[i]}"></i>`).join('')}</span>${k}</button>`).join('');
+const swatch=([k,c])=>`<button data-p="${k}"><span class="sw" style="background:${c[0]}">${[1,2,3,4].map(i=>`<i style="background:${c[i]}"></i>`).join('')}</span>${k}</button>`;
+$('schemes').innerHTML=Object.entries(SCHEMES).filter(([k])=>!SEASONAL[k]).map(swatch).join('');$('seasons').innerHTML=Object.entries(SEASONAL).map(swatch).join('');
 $('styles').innerHTML=Object.entries(STYLES).map(([k,s])=>`<button data-s="${k}"><canvas width="240" height="150"></canvas>${s.name}</button>`).join('');
 $('customs').innerHTML=['Paper','Text','First','Second','Accent'].map((n,i)=>`<label>${n}<input type="color" id="col${i}"></label>`).join('');
 $('backs').innerHTML=seg('back',BACK,S.back);
@@ -118,7 +119,8 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 addEventListener('keydown',e=>{if(!before)return;if(e.key==='Escape')showOff();if(e.key==='m'||e.key==='M')remix()});
 $('undo').onclick=()=>go(-1);$('redo').onclick=()=>go(1);$('clear').onclick=()=>{S.mods=[];sel=null;commit();say('Cleared. Undo brings it back.')};
 $('layouts').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mods=scale(build(LAYOUTS[b.dataset.l]),36,64,cols(),rows());sel=null;commit()};
-$('schemes').onclick=e=>{const b=e.target.closest('button');if(b){S.pal=b.dataset.p;S.colors=[...SCHEMES[S.pal]];commit()}};
+$('schemes').onclick=$('seasons').onclick=e=>{const b=e.target.closest('button');if(b){S.pal=b.dataset.p;S.colors=[...SCHEMES[S.pal]];commit()}};
+$('today').onclick=()=>{S.pal=todayScheme();S.colors=[...SCHEMES[S.pal]];commit()};
 $('styles').onclick=e=>{const b=e.target.closest('button');if(b){S.style=b.dataset.s;commit()}};$('unify').onclick=()=>{S.mods.forEach(m=>delete m.style);commit()};
 $('backs').onclick=e=>{const b=e.target.closest('button');if(b){S.back=b.dataset.v;commit()}};
 for(let i=0;i<5;i++){$('col'+i).oninput=e=>{S.colors=S.colors.map((c,j)=>j===i?e.target.value:c);S.pal=''};$('col'+i).onchange=()=>commit()}
