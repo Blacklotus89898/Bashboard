@@ -10,7 +10,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 A music visualizer you build from parts. Play a song, an MP4 or a MIDI file, and a poster made of
-pictures, piano roll, bars, spinning records, blobs and type moves with it. Drag the parts around,
+pictures, piano roll, bars, spinning records, blobs, auroras, a night skyline, mandalas, tunnels,
+constellations and type moves with it. Drag the parts around,
 swap colour schemes and art styles, or let it keep mixing itself on a full screen.
 
 ![Full screen: a night city with an umbrella behind neon lettering, a glowing mountain spectrum, falling notes on a keyboard, a pink record and a light grid](docs/images/fullscreen.jpg)
@@ -35,7 +36,7 @@ A demo piece shows straight away; press **Play** to hear it.
 1. **Media:** add a song (MP3, WAV, M4A, FLAC, OGG), an MP4 or WebM, or a MIDI file. A video plays
    its own sound and becomes the poster's picture. Add your own pictures too.
 2. **Parts:** tap one or drag it onto the poster. Drag to move, pull the corner to resize, overlap
-   them as you like. There are 17, each with a few versions.
+   them as you like. There are 23, each with a few versions.
 3. **Look:** 9 art styles, 24 colour schemes plus 22 for seasons, holidays and events ("Match today" picks one by the date) or your own five colours. A part can have its own style.
 4. **Mix it up** shuffles everything; Undo brings the last one back.
 5. **Save:** pick a shape (reel, post, square, wide) and record a video with sound.
