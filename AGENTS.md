@@ -15,7 +15,7 @@ Read first: `README.md`, then `docs/adr/0001-browser-does-the-work.md` before an
 ```bash
 DATA_DIR=./data OPEN_EDIT=1 python3 bashboard/server.py   # http://localhost:8080
 python3 -m unittest discover -s tests                     # server
-node --test tests/audio.test.mjs                          # MIDI, FFT, note finding
+node --test tests/audio.test.mjs tests/themes.test.mjs   # MIDI, FFT, note finding, schemes
 python3 tests/smoke.py                                    # real browser (pip install playwright)
 python3 scripts/screenshots.py                            # refresh docs/images after a visible change
 ```

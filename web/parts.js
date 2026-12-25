@@ -24,6 +24,34 @@ const SCHEMES={
  Starfield:['#05060f','#fff3c4','#ffc83d','#e8e8e8','#4fc3ff'],
  Haunted:['#1b1026','#f5e9d7','#ff7a1a','#8ae66b','#b98cff'],
  Tropic:['#fff1c9','#123d2b','#e8364f','#0f8a5f','#d65a00']};
+/* seasons, holidays and events: listed apart in the Look tab, but ordinary schemes everywhere else */
+const SEASONAL={
+ Spring:['#f3f7e8','#26402a','#d9487d','#3f8f3a','#c07a00'],
+ Summer:['#ffe9b3','#2b1a07','#e8501c','#00808a','#c42a5c'],
+ Autumn:['#f2e2c4','#3a1e0b','#b8461a','#7a3b10','#2f6b4f'],
+ Winter:['#eef4fa','#152a40','#3f76b8','#1f4e79','#c23b4e'],
+ 'New Year':['#0c0c1e','#fdf6e3','#f5c542','#e8e8f0','#ff4f8b'],
+ 'Lunar New Year':['#b3121f','#fff1d6','#ffcc4d','#fff6e0','#1f1f1f'],
+ Valentine:['#ffe3ea','#4a0e22','#d81f57','#9b1b47','#6a2bb0'],
+ 'St Patrick':['#0f5132','#f1fff4','#57d98b','#ffffff','#ffc94d'],
+ Easter:['#fdf7ff','#3d2d55','#8a5cd1','#2e8f7e','#d9487d'],
+ Holi:['#fff8f0','#2a1144','#e8207a','#0080d6','#d96a00'],
+ Pride:['#1a1a1a','#ffffff','#ff4d4d','#4dd2ff','#ffd84d'],
+ 'Fête nationale':['#0a3d91','#ffffff','#8fbcff','#ffffff','#ffd54a'],
+ 'Canada Day':['#ffffff','#2b0a0a','#d52b1e','#7a0f08','#1f6fb2'],
+ Halloween:['#120b05','#ffe8cc','#ff7518','#b388f0','#7bd389'],
+ 'Día de Muertos':['#2a0f3d','#fff4e0','#ff6fb5','#ffb000','#38e0c5'],
+ Diwali:['#2b0f3a','#fff1cc','#ffb21a','#ff6a45','#3ad1c3'],
+ Hanukkah:['#0f2a5c','#f2f6ff','#6aa8ff','#e8edf7','#ffd166'],
+ Christmas:['#0f3d2e','#fff7ea','#ff5a5f','#ffffff','#ffc857'],
+ Birthday:['#fff4fb','#3a1050','#e0338a','#1d8fd1','#d65400'],
+ Wedding:['#fbf7f2','#3b3027','#9a6d3d','#6e5d50','#b0566b'],
+ Graduation:['#101828','#f6f1e1','#d4a72c','#ffffff','#5a94ff'],
+ Rave:['#050505','#f0f0f0','#39ff14','#ff2ee6','#00e5ff']};
+Object.assign(SCHEMES,SEASONAL);
+/* what "Match today" picks: fixed-date days first (month*100+day), then the season (northern half) */
+const DAYS=[['New Year',101,107],['Valentine',207,214],['Lunar New Year',121,215],['St Patrick',310,317],['Fête nationale',620,624],['Canada Day',625,701],['Pride',601,630],['Halloween',1015,1031],['Día de Muertos',1101,1102],['Christmas',1201,1226],['New Year',1227,1231]];
+function todayScheme(d=new Date()){const n=(d.getMonth()+1)*100+d.getDate(),hit=DAYS.find(([,a,b])=>n>=a&&n<=b);return hit?hit[0]:n>=320&&n<621?'Spring':n>=621&&n<922?'Summer':n>=922&&n<1221?'Autumn':'Winter'}
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const mix=(a,b,k)=>{const p=hex(a),q=hex(b);return'#'+p.map((v,i)=>Math.round(v+(q[i]-v)*k).toString(16).padStart(2,'0')).join('')};
 const lum=h=>{const[r,g,b]=hex(h).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
