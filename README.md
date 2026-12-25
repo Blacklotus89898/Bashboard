@@ -36,11 +36,11 @@ A demo piece shows straight away; press **Play** to hear it.
    its own sound and becomes the poster's picture. Add your own pictures too.
 2. **Parts:** tap one or drag it onto the poster. Drag to move, pull the corner to resize, overlap
    them as you like. There are 17, each with a few versions.
-3. **Look:** 8 art styles, 12 colour schemes or your own five colours. A part can have its own style.
+3. **Look:** 9 art styles, 24 colour schemes or your own five colours. A part can have its own style.
 4. **Mix it up** shuffles everything; Undo brings the last one back.
 5. **Save:** pick a shape (reel, post, square, wide) and record a video with sound.
 
-![The same kind of poster in eight styles: clean print, glitch, pixel, halftone, neon, sketchbook, blueprint and paper cut-out](docs/images/styles.jpg)
+![The same kind of poster in nine styles: clean print, glitch, pixel, halftone, neon, sketchbook, blueprint, paper cut-out and cyberpunk](docs/images/styles.jpg)
 
 **Full screen** hides the controls, loops the song and remixes every few cuts.
 

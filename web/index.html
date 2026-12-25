@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bashboard</title>
-<meta name="claude:search" content="A music poster studio: build a moving, sound-reactive poster from modular parts such as pictures, piano roll, bars, records, blobs, stickers and type. Drag, resize and layer the parts, swap colour schemes and art styles like pixel, halftone, neon, sketchbook and paper cut-out, shuffle everything, then record a video.">
+<meta name="claude:search" content="A music poster studio: build a moving, sound-reactive poster from modular parts such as pictures, piano roll, bars, records, blobs, stickers and type. Drag, resize and layer the parts, swap colour schemes and art styles like pixel, halftone, neon, sketchbook, paper cut-out and cyberpunk, shuffle everything, then record a video.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="app.webmanifest">
 <link rel="stylesheet" href="fonts.css">
@@ -26,9 +26,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);height
 .top h1{font-size:22px;line-height:1.1;margin:0 auto 0 0;letter-spacing:-.02em}
 .top button,.bar button{min-height:44px;border:0;border-radius:8px;padding:0 14px;background:var(--bg);color:var(--ink);font-weight:600}
 .top button:disabled{opacity:.45;cursor:default}
+.top button,.bar button,.tiles button,.seg button,.row button,#layers button,.file,.look button,.tabs button{transition:transform .15s,box-shadow .15s,filter .15s,background .2s,color .2s}
+.top button:not(:disabled):hover,.bar button:hover,.seg button:hover,.row button:hover,#layers button:hover,.file:hover,.look button:hover{filter:brightness(1.06);box-shadow:0 3px 10px #0002}
+.top button:not(:disabled):active,.bar button:active,.tiles button:active,.row button:active{transform:translateY(1px)}
+.top #mix,.bar #play{box-shadow:0 4px 14px color-mix(in srgb,var(--hot) 45%,transparent)}
 .top #mix,.bar #play{background:var(--hot);color:var(--hotink);padding:0 20px}
 .fitbox{flex:1;width:100%;display:grid;place-items:center;container-type:size;min-height:0}
-#sheet{--r:.5625;position:relative;width:min(100cqw,calc(100cqh*var(--r)));aspect-ratio:var(--r);box-shadow:0 14px 40px #0005}
+#sheet{--r:.5625;position:relative;width:min(100cqw,calc(100cqh*var(--r)));aspect-ratio:var(--r);border-radius:6px;overflow:hidden;box-shadow:0 2px 6px #0002,0 22px 60px #0006,0 0 0 1px #0001}
 #view{display:block;width:100%;height:100%}
 #edit{position:absolute;inset:0;overflow:hidden}
 .m{position:absolute;cursor:grab;touch-action:none;outline-offset:-2px}
@@ -37,7 +41,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);height
 .m b{position:absolute;right:0;bottom:0;width:32px;height:32px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,var(--hot) 50%);touch-action:none}
 .bar input{flex:1;accent-color:var(--hot);height:32px}.bar output{font:14px "DM Mono",monospace;white-space:nowrap}
 .on{display:none!important}.show .on{display:inline-flex!important;align-items:center;gap:6px;white-space:nowrap}.bar input[type=checkbox]{flex:none;width:20px;height:20px}
-.show main{display:block;height:100dvh;background:#000}.show .side,.show .top,.show #edit{display:none}.show .stage{height:100dvh;padding:0}.show #sheet{box-shadow:none}
+.show main{display:block;height:100dvh;background:#000}.show .side,.show .top,.show #edit{display:none}.show .stage{height:100dvh;padding:0}.show #sheet{box-shadow:none;border-radius:0}
 .show .bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(94vw,760px);max-width:none;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:var(--desk);transition:opacity .4s}.show .bar input[type=range]{min-width:90px}
 .show.calm .bar:not(:has(:focus-visible)){opacity:0}.show.calm{cursor:none}
 @media(max-width:760px){main{display:block;height:auto}.stage{height:78dvh;padding:10px 14px}.top{gap:6px}.top h1{font-size:18px}.top button{padding:0 10px;white-space:nowrap}}
@@ -50,21 +54,21 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);height
 <div class="bar"><button id="play">Play</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in song"><output id="clock">0:00</output><label class="on"><input type="checkbox" id="keepmix" checked> Keep mixing</label><button class="on" id="remix">Mix</button><button class="on" id="leave">Leave</button></div>
 </section>
 <style>
-.side{background:var(--bg);display:flex;flex-direction:column;min-height:0}
+.side{background:var(--bg);display:flex;flex-direction:column;min-height:0;box-shadow:-10px 0 30px #0000001f}
 .tabs{display:flex;border-bottom:2px solid var(--line)}
 .tabs button{flex:1;min-height:52px;border:0;background:none;font-weight:600;font-size:15px;padding:0 4px;border-bottom:4px solid transparent;margin-bottom:-2px}
-.tabs [aria-selected=true]{border-color:var(--hot)}
+.tabs [aria-selected=true]{border-color:var(--hot);color:var(--hot)}.tabs button:hover{background:var(--soft)}
 .tab{padding:18px 20px 40px;overflow-y:auto;flex:1}
 h2{font-size:20px;line-height:1.2;margin:22px 0 10px}.tab>h2:first-child{margin-top:0}h3{font-size:15px;margin:16px 0 6px}
 .tab p{margin:6px 0;font-size:15px}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
-.tiles button{border:0;border-radius:8px;background:var(--soft);color:var(--softink);padding:6px 6px 8px;font-size:14px;font-weight:600;line-height:1.25;display:grid;gap:6px;align-content:start}
+.tiles button{border:0;border-radius:10px;box-shadow:0 1px 0 #0001;background:var(--soft);color:var(--softink);padding:6px 6px 8px;font-size:14px;font-weight:600;line-height:1.25;display:grid;gap:6px;align-content:start}
 .tiles button[aria-pressed=true],.seg [aria-pressed=true],#layers [aria-pressed=true]{box-shadow:0 0 0 3px var(--hot)}
-.tiles canvas{width:100%;display:block;border-radius:4px}#tray button{touch-action:manipulation}#tray button:hover{background:var(--line)}
+.tiles canvas{width:100%;display:block;border-radius:4px}#tray button{touch-action:manipulation}#tray button:hover{background:var(--line)}.tiles button:hover{transform:translateY(-2px);box-shadow:0 6px 16px #0002}
 .mini{position:relative;display:block;aspect-ratio:36/50;background:var(--bg);border-radius:4px;overflow:hidden}
 .mini i{position:absolute;background:var(--softink);opacity:.35;border:1px solid var(--bg)}
-.sw{display:flex;height:44px;border-radius:4px;align-items:flex-end;padding:6px;gap:3px;box-shadow:inset 0 0 0 1px #0003}.sw i{flex:1;height:20px;border-radius:2px}
+.sw{display:flex;height:48px;border-radius:6px;align-items:flex-end;padding:6px;gap:3px;box-shadow:inset 0 0 0 1px #0003}.sw i{flex:1;height:20px;border-radius:2px}
 .seg,.row,#layers{display:flex;flex-wrap:wrap;gap:8px}
 .seg button,.row button,#layers button,.file,.look button{min-height:44px;border:0;border-radius:8px;background:var(--soft);color:var(--softink);padding:6px 13px;font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .row .go,#rec{background:var(--hot)!important;color:var(--hotink)!important;font-weight:700}

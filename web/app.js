@@ -11,7 +11,7 @@ const LAYOUTS={
  'Side by side':[['picture',0,0,18,40],['ridge',18,0,18,20,{back:'solid'}],['record',18,20,18,20],['words',2,42,32,11],['keys',0,54,36,10]],
  'Turntable':[['bars',0,0,36,64,{kind:2,back:'solid'}],['record',7,21,22,22,{kind:1}],['title',3,4,30,6,{kind:1}],['chord',10,48,16,6,{back:'clear'}],['clock',3,58,30,4]],
  'Control desk':[['lights',2,2,16,16],['meter',19,2,15,9],['chord',19,12,15,6],['roll',2,19,32,14],['picture',2,34,19,15],['orbit',22,34,12,15],['bars',2,50,15,9],['wave',18,50,16,9],['clock',2,60,32,3]]};
-const BACK={plain:'Plain',dots:'Dots',grid:'Grid',rays:'Rays',photo:'Faded picture'},COLS={a:'First',b:'Second',c:'Accent',ink:'Text',bg:'Paper'};
+const BACK={plain:'Plain',dots:'Dots',grid:'Grid',rays:'Rays',horizon:'Horizon',photo:'Faded picture'},COLS={a:'First',b:'Second',c:'Accent',ink:'Text',bg:'Paper'};
 let nid=1;const build=L=>L.map(([type,x,y,w,h,e])=>({id:nid++,type,x,y,w,h,kind:0,...e}));
 let S={shape:'1080x1920',mods:build(LAYOUTS.Poster),pal:'Butter',colors:SCHEMES.Butter,style:'cutout',back:'plain',title:'SUNDAY',words:'stay a little\nnew shoes\nopen window\none more song',power:.55,gap:4};
 const size=()=>S.shape.split('x').map(Number),cols=()=>size()[0]/U,rows=()=>size()[1]/U;
@@ -35,6 +35,9 @@ function moment(t){let ci=0;while(ci<cuts.length-1&&cuts[ci+1]<=t)ci++;const f=c
 function backdrop(P,A,W,H){g.fillStyle=P.bg;g.fillRect(0,0,W,H);g.fillStyle=g.strokeStyle=P.line;if(S.back==='dots'){g.beginPath();for(let y=15;y<H;y+=30)for(let x=15;x<W;x+=30){g.moveTo(x+3,y);g.arc(x,y,3,0,TAU)}g.fill()}
  if(S.back==='grid'){g.lineWidth=1.5;g.beginPath();for(let x=30;x<W;x+=30){g.moveTo(x,0);g.lineTo(x,H)}for(let y=30;y<H;y+=30){g.moveTo(0,y);g.lineTo(W,y)}g.stroke()}
  if(S.back==='rays'){g.fillStyle=mix(P.bg,P.a,.22);const R=W+H;for(let i=0;i<14;i++){const a=i/14*TAU+A.t*.05;g.beginPath();g.moveTo(W/2,H*.45);g.arc(W/2,H*.45,R,a,a+TAU/28);g.fill()}}
+ if(S.back==='horizon'){const y0=H*.58,sun=Math.min(W,H)*.2,sk=g.createLinearGradient(0,0,0,y0);sk.addColorStop(0,P.bg);sk.addColorStop(1,mix(P.bg,P.a,.35));g.fillStyle=sk;g.fillRect(0,0,W,y0);
+  g.save();g.beginPath();g.arc(W/2,y0,sun*(1+A.rms*.06),Math.PI,0);g.clip();const sg=g.createLinearGradient(0,y0-sun,0,y0);sg.addColorStop(0,P.c);sg.addColorStop(1,P.a);g.fillStyle=sg;g.fillRect(0,0,W,H);g.fillStyle=mix(P.bg,P.a,.35);for(let i=0;i<6;i++){const k=i/6;g.fillRect(0,y0-sun*(.45-k*.45)+0,W,2+k*sun*.06)}g.restore();
+  g.strokeStyle=mix(P.bg,P.a,.7);g.lineWidth=2;g.beginPath();for(let i=-12;i<=12;i++){g.moveTo(W/2+i*W*.02,y0);g.lineTo(W/2+i*W*.22,H)}const sh=(A.t*.6)%1;for(let j=0;j<14;j++){const z=(j+sh)/14,y=y0+(H-y0)*z*z;g.moveTo(0,y);g.lineTo(W,y)}g.stroke()}
  if(S.back==='photo'){g.globalAlpha=.3;cover(g,scenes[A.ci%scenes.length],W,H,1.1);g.globalAlpha=1}}
 function frame(){const[W,H]=size();if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}if(!T)return;const t=now(),A=moment(t);if(A.ci!==cutNow){cutNow=A.ci;hooks.cut?.(A.ci)}const P0=palette(S.colors);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;backdrop(stylePal(P0,S.style),A,W,H);
  for(const m of S.mods){const r=drawPart(m,m.w*U,m.h*U,P0,S.style,A,S.power,'p'+m.id),x=m.x*U,y=m.y*U;if(r.st==='cutout'&&r.opaque){g.fillStyle=r.P.ink;g.fillRect(x+12,y+12,m.w*U,m.h*U)}g.drawImage(r.cv,x,y)}

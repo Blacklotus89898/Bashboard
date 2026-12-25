@@ -16,7 +16,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "docs", "images")
 URL = "http://localhost:8092"
 STYLES = [("print", "Ice", "Poster", 110), ("glitch", "Arcade", "Poster", 290), ("pixel", "Bubblegum", "Big type", 380), ("halftone", "Two-ink", "Side by side", 470),
-          ("neon", "Midnight", "Turntable", 560), ("sketch", "Butter", "Control desk", 205), ("blueprint", "Lagoon", "Poster", 740), ("cutout", "Tangerine", "Control desk", 830)]
+          ("neon", "Midnight", "Turntable", 560), ("sketch", "Butter", "Control desk", 205), ("blueprint", "Lagoon", "Poster", 740), ("cutout", "Tangerine", "Control desk", 830),
+          ("cyber", "Cyberpunk", "Turntable", 620)]
 WALL = {"shape": "1920x1080", "pal": "Grape soda", "colors": ["#2b1a5e", "#f6edff", "#b48cff", "#ff8ad8", "#c8ff5a"], "style": "neon", "back": "plain",
         "title": "SUNDAY", "words": "one more song", "power": .5, "gap": 12, "mods": [
             {"type": "picture", "x": 0, "y": 0, "w": 30, "h": 24, "pic": 4, "style": "glitch"}, {"type": "ridge", "x": 30, "y": 0, "w": 34, "h": 18},
@@ -64,8 +65,8 @@ def main():
                 seek(page, at)
                 shots.append(page.evaluate("""() => {const c = document.createElement('canvas'); c.width = 320; c.height = 569;
                     c.getContext('2d').drawImage(document.getElementById('view'), 0, 0, 320, 569); return c.toDataURL('image/png')}"""))
-            sheet = b.new_page(viewport={"width": 1328, "height": 1186})
-            sheet.set_content('<body style="margin:0;display:flex;flex-wrap:wrap;gap:16px;width:1328px;background:#fff">' + "".join(f'<img src="{s}" style="display:block">' for s in shots))
+            sheet = b.new_page(viewport={"width": 992, "height": 1739})
+            sheet.set_content('<body style="margin:0;display:flex;flex-wrap:wrap;gap:16px;width:992px;background:#fff">' + "".join(f'<img src="{s}" style="display:block">' for s in shots))
             sheet.wait_for_timeout(300)
             sheet.screenshot(path=f"{OUT}/styles.jpg", type="jpeg", quality=88)
 
