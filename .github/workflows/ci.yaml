@@ -8,8 +8,16 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.13'}
-      - run: python -m unittest discover -s tests -v
-      - run: for f in web/*.js; do node --check "$f"; done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Server
+        run: python3 -m unittest discover -s tests -v
+      - name: Scripts
+        run: for f in web/*.js; do node --check "$f"; done
+      - name: MIDI and sound analysis
+        run: node --test tests/audio.test.mjs
+      - name: Browser # the runner's own Chrome
+        env:
+          CHANNEL: chrome
+        run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install playwright==1.56.0
+          /tmp/v/bin/python tests/smoke.py

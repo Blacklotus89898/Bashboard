@@ -22,6 +22,7 @@ PORT = int(os.environ.get("PORT", "8080"))
 MAX_FILE = int(os.environ.get("MAX_FILE_MB", "300")) * 1024 * 1024
 MAX_TOTAL = int(os.environ.get("MAX_TOTAL_MB", "4096")) * 1024 * 1024
 FRAMES = os.environ.get("FRAME_ANCESTORS", "'self'")
+VERSION = re.sub(r"[^\w.-]", "", os.environ.get("VERSION", "dev"))
 OPEN_EDIT = os.environ.get("OPEN_EDIT", "") == "1"  # local testing only
 
 TYPES = {
@@ -34,10 +35,12 @@ TYPES = {
 STATIC = {
     "/audio.js": "text/javascript", "/parts.js": "text/javascript",
     "/app.js": "text/javascript", "/library.js": "text/javascript",
+    "/fonts.css": "text/css",
     "/icon.svg": "image/svg+xml", "/app.webmanifest": "application/manifest+json",
 }
+STATIC.update({"/fonts/" + f: "font/woff2" for f in os.listdir(os.path.join(APP, "fonts")) if f.endswith(".woff2")})
 CSP = ("default-src 'none'; manifest-src 'self'; script-src 'self'; connect-src 'self'; "
-       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
+       "style-src 'self' 'unsafe-inline'; font-src 'self'; "
        "img-src 'self' blob: data:; media-src 'self' blob:; base-uri 'none'; form-action 'none'; "
        "frame-ancestors " + FRAMES)
 LOCK = threading.Lock()
@@ -140,6 +143,7 @@ class Handler(BaseHTTPRequestHandler):
                 ("library_files", "gauge", len(fs)), ("library_bytes", "gauge", sum(f["size"] for f in fs)),
                 ("uploads_total", "counter", stats["uploads"]), ("deletes_total", "counter", stats["deletes"]),
                 ("refused_total", "counter", stats["refused"])))
+            text += f'# TYPE bashboard_build_info gauge\nbashboard_build_info{{version="{VERSION}"}} 1\n'
             return self.reply(200, text, "text/plain; version=0.0.4")
         if path == "/login":  # behind the gateway login, so arriving here means signed in
             return self.reply(302, Location="/")
@@ -151,7 +155,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, page, "text/html; charset=utf-8")
         if path in STATIC:
             with open(os.path.join(APP, path[1:]), "rb") as f:
-                return self.reply(200, f.read(), STATIC[path] + "; charset=utf-8")
+                kind = STATIC[path]
+                return self.reply(200, f.read(), kind if kind.startswith("font/") else kind + "; charset=utf-8")
         if path == "/api/library":
             return self.reply(200, json.dumps({"files": files(), "looks": looks()}), "application/json")
         if path.startswith("/media/"):

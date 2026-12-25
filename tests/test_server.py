@@ -37,12 +37,17 @@ class ServerTest(unittest.TestCase):
             c.close()
 
     def test_pages(self):
-        for p in ("/", "/embed", "/app.js", "/library.js", "/icon.svg", "/app.webmanifest", "/health", "/metrics"):
+        for p in ("/", "/embed", "/app.js", "/library.js", "/fonts.css", "/fonts/anton.woff2", "/icon.svg", "/app.webmanifest", "/health", "/metrics"):
             self.assertEqual(self.call("GET", p)[0], 200, p)
         self.assertIn(b'class="embed"', self.call("GET", "/embed")[1])
 
+    def test_nothing_comes_from_elsewhere(self):
+        page = self.call("GET", "/")[1].decode()
+        self.assertNotRegex(page, r'(src|href)="https?:')
+        self.assertIn("bashboard_build_info", self.call("GET", "/metrics")[1].decode())
+
     def test_hidden_files(self):
-        for p in ("/server.py", "/media/..%2flooks.json", "/media/%2e%2e/looks.json", "/web/app.js"):
+        for p in ("/server.py", "/fonts/../../bashboard/server.py", "/fonts/OFL.txt", "/media/..%2flooks.json", "/media/%2e%2e/looks.json", "/web/app.js"):
             self.assertEqual(self.call("GET", p)[0], 404, p)
 
     def test_edits_need_login(self):

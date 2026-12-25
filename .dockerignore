@@ -1,5 +1,8 @@
 .git
 .github
 tests
+scripts
+docs
 *.md
 compose.yaml
+catalog-info.yaml
