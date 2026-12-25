@@ -15,8 +15,9 @@ jobs:
         run: for f in web/*.js; do node --check "$f"; done
       - name: MIDI and sound analysis
         run: node --test tests/audio.test.mjs
-      - name: Browser
+      - name: Browser # the runner's own Chrome
+        env:
+          CHANNEL: chrome
         run: |
           python3 -m venv /tmp/v && /tmp/v/bin/pip -q install playwright==1.56.0
-          /tmp/v/bin/playwright install --with-deps chromium
           /tmp/v/bin/python tests/smoke.py

@@ -33,10 +33,10 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Starts read-only, without privileges, and stops cleanly
         run: |
-          docker run -d --name t --read-only --cap-drop ALL --tmpfs /data:uid=65534,gid=65534 -p 8080:8080 bashboard:scan
+          docker run -d --name bash-test --read-only --cap-drop ALL --tmpfs /data:uid=65534,gid=65534 -p 8080:8080 bashboard:scan
           curl -sf --retry 10 --retry-all-errors --retry-delay 1 localhost:8080/health
           curl -sf localhost:8080/metrics | grep "$GITHUB_SHA"
-          docker stop t && [ "$(docker inspect -f '{{.State.ExitCode}}' t)" = 0 ]
+          docker stop bash-test && [ "$(docker inspect -f '{{.State.ExitCode}}' bash-test)" = 0 ]
       - name: Trivy scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
