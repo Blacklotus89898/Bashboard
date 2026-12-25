@@ -1,0 +1,70 @@
+"""Opens the app in a real browser: every part in every style, full screen, a song, and the library."""
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import wave
+
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+PORT = "8091"
+
+
+def main():
+    data = tempfile.mkdtemp()
+    song = os.path.join(data, "tone.wav")
+    with wave.open(song, "wb") as w:  # a square wave, 2 seconds of A4
+        w.setparams((1, 2, 22000, 0, "NONE", ""))
+        w.writeframes(b"".join((b"\x00\x20" * 25 + b"\x00\xe0" * 25) for _ in range(880)))
+    srv = subprocess.Popen([sys.executable, "bashboard/server.py"], cwd=ROOT,
+                           env={**os.environ, "DATA_DIR": data, "PORT": PORT, "OPEN_EDIT": "1"})
+    errors = []
+    try:
+        time.sleep(1)
+        with sync_playwright() as p:
+            b = p.chromium.launch(channel=os.environ.get("CHANNEL"), args=["--no-proxy-server", "--autoplay-policy=no-user-gesture-required"])
+            page = b.new_page(viewport={"width": 1280, "height": 800})
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+
+            def until(js):
+                for _ in range(150):
+                    if page.evaluate(js):
+                        return
+                    page.wait_for_timeout(200)
+                raise AssertionError("never true: " + js)
+
+            page.goto(f"http://localhost:{PORT}/")
+            until("document.getElementById('msg').textContent.includes('demo piece, silent')")
+            styles = page.evaluate("Object.keys(STYLES)")
+            versions = page.evaluate("Object.keys(PARTS).flatMap(type => PARTS[type].kinds.map((_, kind) => ({type, kind})))")
+            for s in styles:
+                for i in range(0, len(versions), 30):  # a poster holds 30 parts
+                    page.evaluate("""([s, some]) => {const l = Bash.look(); l.style = s;
+                        l.mods = some.map((m, i) => ({...m, x: i % 6 * 6, y: Math.floor(i / 6) * 12, w: 6, h: 12})); Bash.setLook(l)}""",
+                                  [s, versions[i:i + 30]])
+                    page.wait_for_timeout(200)
+            page.click("#full")
+            page.keyboard.press("m")
+            page.wait_for_timeout(500)
+            assert page.evaluate("document.documentElement.classList.contains('show')")
+            page.keyboard.press("Escape")
+            page.click("[data-t=lib]")
+            page.set_input_files("#up", song)
+            until("document.getElementById('files').textContent.includes('tone.wav')")
+            page.click("#files button")
+            until("Bash.isPlaying()")
+            page.goto(f"http://localhost:{PORT}/embed")
+            until("document.querySelector('#pickT option')?.value === 'tone.wav'")
+            b.close()
+    finally:
+        srv.terminate()
+    assert srv.wait(10) == 0, "the server did not stop cleanly"
+    assert not errors, errors
+    print("browser ok:", len(versions), "part versions in", len(styles), "styles")
+
+
+if __name__ == "__main__":
+    main()

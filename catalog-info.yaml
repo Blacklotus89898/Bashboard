@@ -1,0 +1,17 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: bashboard-source
+  title: Bashboard (source)
+  description: "Music visualizer built from parts: songs, MP4 and MIDI"
+  annotations:
+    github.com/project-slug: Blacklotus89898/Bashboard
+  tags:
+    - python
+    - javascript
+    - music
+spec:
+  type: library
+  lifecycle: experimental
+  owner: user:blacklotus89898
+  system: homelab
