@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bashboard</title>
+<meta name="claude:search" content="A music poster studio: build a moving, sound-reactive poster from modular parts such as pictures, piano roll, bars, records, blobs, stickers and type. Drag, resize and layer the parts, swap colour schemes and art styles like pixel, halftone, neon, sketchbook and paper cut-out, shuffle everything, then record a video.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat+Brush&family=DM+Mono:wght@400;500&family=Dela+Gothic+One&family=Instrument+Sans:wght@400;500;600;700&family=Pixelify+Sans:wght@500;600&family=Space+Mono:wght@400;700&family=Tilt+Neon&display=swap">
+<style>
+:root{--bg:#ffe27a;--ink:#3a1d00;--desk:#f6b563;--deskink:#3a1d00;--soft:#fac96e;--softink:#3a1d00;--line:#c4a755;--hot:#1d7a8c;--hotink:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);height:100dvh}
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;color:var(--deskink)}
+.top,.bar{display:flex;gap:8px;align-items:center;width:100%;max-width:640px}
+.top h1{font-size:22px;line-height:1.1;margin:0 auto 0 0;letter-spacing:-.02em}
+.top button,.bar button{min-height:44px;border:0;border-radius:8px;padding:0 14px;background:var(--bg);color:var(--ink);font-weight:600}
+.top button:disabled{opacity:.45;cursor:default}
+.top #mix,.bar #play{background:var(--hot);color:var(--hotink);padding:0 20px}
+.fitbox{flex:1;width:100%;display:grid;place-items:center;container-type:size;min-height:0}
+#sheet{--r:.5625;position:relative;width:min(100cqw,calc(100cqh*var(--r)));aspect-ratio:var(--r);box-shadow:0 14px 40px #0005}
+#view{display:block;width:100%;height:100%}
+#edit{position:absolute;inset:0;overflow:hidden}
+.m{position:absolute;cursor:grab;touch-action:none;outline-offset:-2px}
+.m:hover{box-shadow:inset 0 0 0 2px var(--hot)}
+.m[aria-pressed=true]{outline:3px solid var(--hot);box-shadow:inset 0 0 0 5px #fff9}
+.m b{position:absolute;right:0;bottom:0;width:32px;height:32px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,var(--hot) 50%);touch-action:none}
+.bar input{flex:1;accent-color:var(--hot);height:32px}.bar output{font:14px "DM Mono",monospace;white-space:nowrap}
+.on{display:none!important}.show .on{display:inline-flex!important;align-items:center;gap:6px;white-space:nowrap}.bar input[type=checkbox]{flex:none;width:20px;height:20px}
+.show main{display:block;height:100dvh;background:#000}.show .side,.show .top,.show #edit{display:none}.show .stage{height:100dvh;padding:0}.show #sheet{box-shadow:none}
+.show .bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(94vw,760px);max-width:none;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:var(--desk);transition:opacity .4s}.show .bar input[type=range]{min-width:90px}
+.show.calm .bar:not(:has(:focus-visible)){opacity:0}.show.calm{cursor:none}
+@media(max-width:760px){main{display:block;height:auto}.stage{height:78dvh;padding:10px 14px}.top{gap:6px}.top h1{font-size:18px}.top button{padding:0 10px;white-space:nowrap}}
+@media(max-width:480px){.top{justify-content:space-between}.top h1{position:absolute;clip-path:inset(50%)}}
+</style>
+<main>
+<section class="stage" aria-label="Poster">
+<div class="top"><h1>Bashboard</h1><button id="undo">Undo</button><button id="redo">Redo</button><button id="full">Full screen</button><button id="mix">Mix it up</button></div>
+<div class="fitbox"><div id="sheet"><canvas id="view" width="1080" height="1920" role="img" aria-label="Animated poster reacting to the music"></canvas><div id="edit"></div></div></div>
+<div class="bar"><button id="play">Play</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in song"><output id="clock">0:00</output><label class="on"><input type="checkbox" id="keepmix" checked> Keep mixing</label><button class="on" id="remix">Mix</button><button class="on" id="leave">Leave</button></div>
+</section>
+<style>
+.side{background:var(--bg);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:2px solid var(--line)}
+.tabs button{flex:1;min-height:52px;border:0;background:none;font-weight:600;font-size:15px;padding:0 4px;border-bottom:4px solid transparent;margin-bottom:-2px}
+.tabs [aria-selected=true]{border-color:var(--hot)}
+.tab{padding:18px 20px 40px;overflow-y:auto;flex:1}
+h2{font-size:20px;line-height:1.2;margin:22px 0 10px}.tab>h2:first-child{margin-top:0}h3{font-size:15px;margin:16px 0 6px}
+.tab p{margin:6px 0;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tiles button{border:0;border-radius:8px;background:var(--soft);color:var(--softink);padding:6px 6px 8px;font-size:14px;font-weight:600;line-height:1.25;display:grid;gap:6px;align-content:start}
+.tiles button[aria-pressed=true],.seg [aria-pressed=true],#layers [aria-pressed=true]{box-shadow:0 0 0 3px var(--hot)}
+.tiles canvas{width:100%;display:block;border-radius:4px}#tray button{touch-action:manipulation}#tray button:hover{background:var(--line)}
+.mini{position:relative;display:block;aspect-ratio:36/50;background:var(--bg);border-radius:4px;overflow:hidden}
+.mini i{position:absolute;background:var(--softink);opacity:.35;border:1px solid var(--bg)}
+.sw{display:flex;height:44px;border-radius:4px;align-items:flex-end;padding:6px;gap:3px;box-shadow:inset 0 0 0 1px #0003}.sw i{flex:1;height:20px;border-radius:2px}
+.seg,.row,#layers{display:flex;flex-wrap:wrap;gap:8px}
+.seg button,.row button,#layers button,.file,.look button{min-height:44px;border:0;border-radius:8px;background:var(--soft);color:var(--softink);padding:6px 13px;font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.row .go,#rec{background:var(--hot)!important;color:var(--hotink)!important;font-weight:700}
+.file{flex:1;font-weight:600;text-align:center}.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:3px solid var(--ink)}
+.f{display:grid;gap:5px;font-size:15px;margin-top:14px}
+.f input:not([type=range]),.f textarea,.f select{background:var(--bg);border:2px solid var(--line);border-radius:8px;padding:9px 11px;font-size:16px;width:100%;color:var(--ink)}.f input[type=range]{accent-color:var(--hot);height:32px;width:100%}
+#customs{display:flex;gap:8px}#customs label{flex:1;font-size:14px;display:grid;gap:4px}#customs input{width:100%;height:44px;padding:0;border:2px solid var(--line);border-radius:8px;background:none}
+.look{display:flex;gap:8px;margin-top:8px}.look button:first-child{flex:1;justify-content:flex-start;gap:12px}.look img{height:56px;border-radius:3px}
+.ghost{position:fixed;left:0;top:0;width:120px;pointer-events:none;z-index:9;box-shadow:0 10px 24px #0006;border-radius:4px}
+#msg{padding:10px 20px;margin:0;font-size:15px;background:var(--soft);color:var(--softink)}
+@media(max-width:760px){.tab{overflow:visible}.tabs{position:sticky;top:0;background:var(--bg);z-index:3}}
+</style>
+<section class="side" aria-label="Studio">
+<div class="tabs" role="tablist"><button role="tab" data-t="parts" aria-selected="true">Parts</button><button role="tab" data-t="look" aria-selected="false">Look</button><button role="tab" data-t="piece" aria-selected="false">Selected</button><button role="tab" data-t="media" aria-selected="false">Media</button><button role="tab" data-t="keep" aria-selected="false">Save</button></div>
+<p id="msg" role="status">Loading the demo piece…</p>
+<div class="tab" id="t-parts"><h2>Add a part</h2><p>Tap one, or drag it onto the poster.</p><div class="tiles" id="tray"></div><h2>Start from a layout</h2><div class="tiles" id="layouts"></div><div class="row" style="margin-top:12px"><button id="mixL">Shuffle layout</button><button id="clear">Clear poster</button></div></div>
+<div class="tab" id="t-look" hidden><h2>Art style</h2><div class="tiles two" id="styles"></div><div class="row" style="margin-top:12px"><button id="mixS">Shuffle styles</button><button id="unify">Use one style everywhere</button></div><h2>Colour scheme</h2><div class="tiles" id="schemes"></div><h3>Your own colours</h3><div id="customs"></div><div class="row" style="margin-top:12px"><button id="mixC">Shuffle colours</button></div><h2>Backdrop</h2><div id="backs"></div></div>
+<div class="tab" id="t-piece" hidden><div id="opts"></div><h2>On the poster, front to back</h2><div id="layers"></div></div>
+<div class="tab" id="t-media" hidden><h2>Music and pictures</h2><div class="row"><label class="file">Add a song, MP4 or MIDI<input id="song" type="file" accept="audio/*,video/*,.mp4,.mid,.midi,.mp3,.wav,.m4a,.flac,.ogg"></label><label class="file">Add pictures or clips<input id="pics" type="file" accept="image/*,video/*" multiple></label></div><p>An MP4 plays its own sound and picture.</p><label class="f">Sound<select id="sound"><option value="orig">Original</option><option value="piano">Piano, from the notes in the song</option></select></label><div class="row" style="margin-top:10px"><button id="midi" hidden>Save notes as MIDI</button></div><label class="f">Title<input id="title" maxlength="60"></label><label class="f">Words, one line per cut<textarea id="words" rows="5"></textarea></label><label class="f">Glitch strength<input id="power" type="range" min="0" max="100"></label><label class="f">Seconds between cuts<input id="gap" type="range" min="1" max="12" step="0.5"></label></div>
+<div class="tab" id="t-keep" hidden><h2>Export</h2><label class="f">Shape<select id="shape"><option value="1080x1920">Reel 9:16</option><option value="1080x1350">Post 4:5</option><option value="1080x1080">Square 1:1</option><option value="1920x1080">Wide 16:9</option></select></label><label class="f">Video length<select id="len"><option value="15">15 seconds</option><option value="30" selected>30 seconds</option><option value="60">60 seconds</option><option value="0">To the end</option></select></label><div class="row" style="margin-top:14px"><button id="rec">Record from here</button><button id="save" hidden>Save video</button><button id="still" hidden>Save as picture</button></div><p id="recmsg">Records in real time with sound, so keep this tab in front.</p>
+<h2>Saved looks</h2><p>Kept in this browser. Songs and pictures are not included.</p><div class="row"><button id="keep">Save this look</button></div><div id="looks"></div>
+<h2>Share a look</h2><label class="f">Look code<textarea id="code" rows="3"></textarea></label><div class="row" style="margin-top:10px"><button id="copy">Copy this look</button><button id="paste">Load pasted look</button></div><p id="codemsg" role="status"></p></div>
+</section>
+<style>
+.embed main{display:block;height:100dvh}.embed .side,.embed .top,.embed #edit{display:none}
+.embed .stage{height:100dvh;padding:10px 12px;gap:8px}.embed .bar{flex-wrap:nowrap}
+#pickT{flex:1;min-height:44px;border:0;border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);font-size:16px}
+.embed .bar a{color:var(--deskink);font-weight:600;font-size:15px;white-space:nowrap}#st{margin:0;font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#files .look button:first-child,#slooks .look button:first-child{text-align:left;overflow-wrap:anywhere}
+</style>
+</main>
+<script src="audio.js"></script>
+<script src="parts.js"></script>
+<script src="app.js"></script>
+<script src="library.js"></script>
+</body>
+</html>

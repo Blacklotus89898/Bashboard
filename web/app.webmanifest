@@ -1,0 +1,1 @@
+{"name": "Bashboard", "short_name": "Bashboard", "description": "A music visualizer you build from parts", "start_url": "./", "display": "standalone", "background_color": "#f6b563", "theme_color": "#ffe27a", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]}

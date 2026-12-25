@@ -1,0 +1,10 @@
+# Try it on one machine: docker compose up --build, then http://localhost:8080
+services:
+  bashboard:
+    build: .
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      OPEN_EDIT: "1" # no login: only safe because the port above is this machine only
+    volumes: ["data:/data"]
+volumes:
+  data:
