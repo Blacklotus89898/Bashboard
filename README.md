@@ -3,7 +3,7 @@
 [![CI](https://github.com/Blacklotus89898/Bashboard/actions/workflows/ci.yaml/badge.svg)](https://github.com/Blacklotus89898/Bashboard/actions/workflows/ci.yaml)
 [![image](https://github.com/Blacklotus89898/Bashboard/actions/workflows/build-image.yaml/badge.svg)](https://github.com/Blacklotus89898/Bashboard/actions/workflows/build-image.yaml)
 [![release](https://img.shields.io/github/v/release/Blacklotus89898/Bashboard)](https://github.com/Blacklotus89898/Bashboard/releases)
-[![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)](Dockerfile)
+[![Python 3.15](https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white)](Dockerfile)
 [![dependencies: none](https://img.shields.io/badge/dependencies-none-2ea44f)](docs/adr/0001-browser-does-the-work.md)
 [![image](https://img.shields.io/badge/image-ghcr.io%2Fblacklotus89898%2Fbashboard-2496ED?logo=docker)](https://github.com/Blacklotus89898/Bashboard/pkgs/container/bashboard)
 [![last commit](https://img.shields.io/github/last-commit/Blacklotus89898/Bashboard)](https://github.com/Blacklotus89898/Bashboard/commits/main)
@@ -25,7 +25,7 @@ git clone https://github.com/Blacklotus89898/Bashboard && cd Bashboard
 docker compose up --build        # http://localhost:8080
 ```
 
-Or with nothing but Python 3.13: `DATA_DIR=./data OPEN_EDIT=1 python3 bashboard/server.py`.
+Or with nothing but Python 3.15: `DATA_DIR=./data OPEN_EDIT=1 python3 bashboard/server.py`.
 A demo piece shows straight away; press **Play** to hear it.
 
 ## The studio
