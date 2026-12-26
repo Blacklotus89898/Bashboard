@@ -6,7 +6,7 @@ import vm from 'node:vm';
 
 const any = new Proxy(function () {}, {get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : any), apply: () => any, set: () => true});
 const src = readFileSync(new URL('../web/audio.js', import.meta.url), 'utf8').replace(/^let scenes=.*$/m, 'let scenes=[];');
-const A = vm.runInNewContext(src + ';({parseMidi,fft,detect,demoNotes,N,FPS,LO,HI})', {document: {createElement: () => any}, performance, setTimeout, console});
+const A = vm.runInNewContext(src + ';({parseMidi,fft,detect,demoNotes,rhythm,N,FPS,LO,HI,BINS})', {document: {createElement: () => any}, performance, setTimeout, console});
 const bytes = (...a) => new Uint8Array(a.flat()).buffer;
 const head = (tracks, div) => [77, 84, 104, 100, 0, 0, 0, 6, 0, 1, 0, tracks, div >> 8, div & 255];
 const track = d => [77, 84, 114, 107, 0, 0, d.length >> 8, d.length & 255, ...d];
@@ -42,4 +42,24 @@ test('turns held pitches into notes, without their overtones', () => {
 test('the demo piece is in order and in range', () => {
   const n = A.demoNotes();
   assert.ok(n.length > 100 && n.every((q, i) => q.e > q.s && q.m >= A.LO && q.m <= A.HI && (!i || q.s >= n[i - 1].s)));
+});
+
+test('finds the tempo, the beats and the bars of a steady pulse', () => {
+  const F = A.FPS * 40, flux = new Float32Array(F), rms = new Float32Array(F).fill(.5), spec = new Float32Array(F * A.BINS);
+  const per = A.FPS * 60 / 120; // 120 bpm, a louder hit on every fourth beat
+  for (let k = 0; k * per < F; k++) flux[Math.round(3 + k * per)] = k % 4 ? .6 : 1;
+  const r = A.rhythm(flux, rms, spec, F);
+  assert.ok(Math.abs(r.bpm - 120) <= 2, `bpm ${r.bpm}`);
+  assert.ok(r.beats.slice(0, 8).every((b, k) => Math.abs(b - (3 + k * per)) <= 1));
+  assert.ok(r.bars.includes(3) && r.bars.includes(3 + 4 * per));
+});
+
+test('marks a section where the sound changes', () => {
+  const F = A.FPS * 64, flux = new Float32Array(F), rms = new Float32Array(F), spec = new Float32Array(F * A.BINS), per = A.FPS / 2;
+  for (let k = 0; k * per < F; k++) flux[Math.round(k * per)] = 1;
+  for (let f = 0; f < F; f++) { const loud = f >= F / 2; rms[f] = loud ? .9 : .2; for (let b = 0; b < A.BINS; b++) spec[f * A.BINS + b] = loud ? (b > 40 ? .8 : .3) : (b < 20 ? .6 : .05) }
+  const r = A.rhythm(flux, rms, spec, F);
+  assert.ok(r.sections.length >= 2);
+  assert.ok(r.sections.some(s => Math.abs(s.s - F / 2) <= per * 4), JSON.stringify(r.sections.map(s => s.s)));
+  assert.ok(r.sections.at(-1).energy > r.sections[0].energy);
 });

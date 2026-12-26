@@ -75,7 +75,31 @@ async function analyse(buf,given,say){
   if(performance.now()-clockT>40){say(f/F);await new Promise(r=>setTimeout(r));clockT=performance.now()}
  }
  const norm=a=>{let m=1e-6;for(const v of a)if(v>m)m=v;for(let i=0;i<a.length;i++)a[i]/=m};norm(spec);norm(rms);norm(flux);norm(pk);
- return{buf,dur:buf.duration,F,spec,rms,flux,pk,notes:given||detect(pitch,F,P),exact:!!given}}
+ return{buf,dur:buf.duration,F,spec,rms,flux,pk,notes:given||detect(pitch,F,P),exact:!!given,...rhythm(flux,rms,spec,F)}}
+
+/* ---------- rhythm: tempo, beats, bars and sections from the onset curve ---------- */
+function rhythm(flux,rms,spec,F){const o=new Float32Array(F),W=16;let run=0;
+ // onsets above their local average, so a loud passage doesn't count as one long hit
+ for(let i=0;i<F;i++){run+=flux[i]-(flux[i-W]||0);o[i]=Math.max(0,flux[i]-run/Math.min(i+1,W))}
+ const ac=L=>{let s=0;for(let i=0;i+L<F;i++)s+=o[i]*o[i+L];return s/Math.max(1,F-L)},L0=Math.round(FPS*60/190),L1=Math.round(FPS*60/55),sc=[];
+ for(let L=L0;L<=L1;L++)sc[L]=(ac(L)+.5*ac(2*L))*Math.exp(-.5*(Math.log2(L/(FPS/2))/.9)**2);
+ let best=L0;for(let L=L0;L<=L1;L++)if(sc[L]>sc[best])best=L;
+ const a=sc[best-1]||0,b=sc[best],c=sc[best+1]||0,d=a-2*b+c,per=best+(d<0?.5*(a-c)/d:0);
+ if(F<per*8||!(b>0))return{bpm:0,beats:[],bars:[],sections:[{s:0,e:F,energy:.5}]};
+ let ph=0,pb=-1;for(let p=0;p<per;p++){let s=0;for(let t=p;t<F;t+=per)s+=o[Math.round(t)]||0;if(s>pb){pb=s;ph=p}}
+ // the grid, each beat nudged to the strongest onset within two frames
+ const beats=[];for(let t=ph;t<F;t+=per){let k=Math.round(t),m=k;for(let j=k-2;j<=k+2;j++)if(j>=0&&j<F&&o[j]>o[m])m=j;beats.push(m)}
+ let down=0,db=-1;for(let s0=0;s0<4;s0++){let s=0;for(let i=s0;i<beats.length;i+=4)s+=o[beats[i]]+rms[beats[i]]*.5;if(s>db){db=s;down=s0}}
+ const bars=[];for(let i=down;i<beats.length;i+=4)bars.push(beats[i]);if(bars[0]>per*2)bars.unshift(0);
+ return{bpm:Math.round(FPS*60/per),beats,bars,sections:sections(bars,rms,spec,F)}}
+// sections: where the sound of four bars differs most from the four before
+function sections(bars,rms,spec,F){const n=bars.length,G=12,feat=[];if(n<10)return[{s:0,e:F,energy:.5}];
+ for(let i=0;i<n;i++){const a=bars[i],b=bars[i+1]||F,v=new Float32Array(G+1);for(let f=a;f<b;f++){for(let g=0;g<G;g++)v[g]+=spec[f*BINS+Math.floor(g*BINS/G)];v[G]+=rms[f]*3}for(let g=0;g<=G;g++)v[g]/=Math.max(1,b-a);feat.push(v)}
+ const nov=new Float32Array(n),K=4;for(let i=K;i<=n-K;i++){let d=0;for(let g=0;g<=G;g++){let x=0,y=0;for(let k=0;k<K;k++){x+=feat[i-1-k][g];y+=feat[i+k][g]}d+=(x-y)**2}nov[i]=Math.sqrt(d)/K}
+ let mu=0,sd=0;for(const v of nov)mu+=v/n;for(const v of nov)sd+=(v-mu)**2/n;sd=Math.sqrt(sd);
+ const cut=[0];for(let i=K;i<=n-K;i++){let peak=nov[i]>mu+.5*sd;for(let j=i-2;j<=i+2;j++)if(j!==i&&nov[j]>nov[i])peak=false;if(peak&&i-cut[cut.length-1]>=4)cut.push(i)}
+ const out=cut.map((b,i)=>{const s=bars[b],e=cut[i+1]!=null?bars[cut[i+1]]:F;let m=0;for(let f=s;f<e;f++)m+=rms[f];return{s,e,energy:m/Math.max(1,e-s)}});
+ const hi=Math.max(...out.map(x=>x.energy)),lo=Math.min(...out.map(x=>x.energy));for(const x of out)x.energy=hi>lo?(x.energy-lo)/(hi-lo):.5;return out}
 function detect(p,F,P){let top=0;for(const v of p)if(v>top)top=v;const open=new Array(P).fill(null),out=[];
  for(let f=0;f<=F;f++){let mx=0;if(f<F)for(let m=0;m<P;m++)mx=Math.max(mx,p[f*P+m]);const c=[];
   if(mx>top*.02)for(let m=0;m<P;m++){const v=p[f*P+m];if(v<mx*.2||v<(p[f*P+m-1]||0)&&m||m<P-1&&v<=p[f*P+m+1])continue;
