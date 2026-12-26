@@ -39,7 +39,21 @@ STATIC = {
     "/icon.svg": "image/svg+xml", "/app.webmanifest": "application/manifest+json",
 }
 STATIC.update({"/fonts/" + f: "font/woff2" for f in os.listdir(os.path.join(APP, "fonts")) if f.endswith(".woff2")})
-CSP = ("default-src 'none'; manifest-src 'self'; script-src 'self'; connect-src 'self'; "
+# The offline copy: a service worker made from the list above, named after the build, so each
+# deploy replaces the old copy. The page is fetched fresh first; the copy is only for offline.
+# Songs in the library and the API are never kept.
+SW = """const KEEP = 'bashboard-%s', FILES = %s;
+self.addEventListener('install', e => e.waitUntil(caches.open(KEEP).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== KEEP).map(k => caches.delete(k))))
+  .then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin || !FILES.includes(u.pathname)) return;
+  e.respondWith(fetch(e.request).then(r => {if (r.ok) {const copy = r.clone(); caches.open(KEEP).then(c => c.put(e.request, copy))} return r})
+    .catch(() => caches.match(e.request)));
+});
+""" % (VERSION, json.dumps(["/"] + sorted(STATIC)))
+CSP = ("default-src 'none'; manifest-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self'; "
        "style-src 'self' 'unsafe-inline'; font-src 'self'; "
        "img-src 'self' blob: data:; media-src 'self' blob:; base-uri 'none'; form-action 'none'; "
        "frame-ancestors " + FRAMES)
@@ -153,6 +167,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/embed":
                 page = page.replace('<html lang="en">', '<html lang="en" class="embed">', 1)
             return self.reply(200, page, "text/html; charset=utf-8")
+        if path == "/sw.js":
+            return self.reply(200, SW, "text/javascript; charset=utf-8")
         if path in STATIC:
             with open(os.path.join(APP, path[1:]), "rb") as f:
                 kind = STATIC[path]

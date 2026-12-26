@@ -41,6 +41,15 @@ class ServerTest(unittest.TestCase):
             self.assertEqual(self.call("GET", p)[0], 200, p)
         self.assertIn(b'class="embed"', self.call("GET", "/embed")[1])
 
+    def test_offline_copy(self):
+        code, body = self.call("GET", "/sw.js")
+        self.assertEqual(code, 200)
+        sw = body.decode()
+        for p in ("/", "/app.js", "/fonts/anton.woff2", "/app.webmanifest"):
+            self.assertIn(f'"{p}"', sw)
+        self.assertNotIn("/media/", sw)
+        self.assertNotIn("/api/", sw)
+
     def test_nothing_comes_from_elsewhere(self):
         page = self.call("GET", "/")[1].decode()
         self.assertNotRegex(page, r'(src|href)="https?:')

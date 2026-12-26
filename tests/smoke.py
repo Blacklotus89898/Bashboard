@@ -1,4 +1,4 @@
-"""Opens the app in a real browser: every part in every style, full screen, a song, the library, and the microphone."""
+"""Opens the app in a real browser: every part in every style, full screen, a song, the library, the microphone, and offline."""
 import os
 import subprocess
 import sys
@@ -81,6 +81,19 @@ def main():
             page.click("#mic")
             until("document.getElementById('msg').textContent.includes('Stopped listening')")
             assert not page.evaluate("document.getElementById('seek').disabled")
+            b.close()
+
+            # offline: the service worker's copy opens the studio with the network cut
+            b = p.chromium.launch(channel=os.environ.get("CHANNEL"), args=["--no-proxy-server"])
+            ctx = b.new_context(viewport={"width": 1280, "height": 800})
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"http://localhost:{PORT}/")
+            page.evaluate("navigator.serviceWorker.ready.then(() => 1)")
+            until("caches.keys().then(k => k.length && caches.open(k[0])).then(c => c && c.keys()).then(r => (r || []).length > 10)")
+            ctx.set_offline(True)
+            page.reload()
+            until("document.getElementById('msg').textContent.includes('demo piece, silent')")
             b.close()
     finally:
         srv.terminate()
