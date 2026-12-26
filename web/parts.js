@@ -62,7 +62,7 @@ const FB=',"Noto Sans KR","Noto Sans JP",sans-serif';
 const STYLES={
  print:{name:'Clean print',hint:'Flat offset print, clean edges',font:'"Instrument Sans"',wt:700,small:'"DM Mono"'},
  glitch:{name:'Glitch',hint:'Datamosh and torn scanlines',font:'"Space Mono"',wt:700,small:'"Space Mono"'},
- pixel:{name:'Pixel art',hint:'Dithered 16-bit, game windows',font:'"Pixelify Sans"',wt:600,small:'"Pixelify Sans"',min:24,fx:{sh:'hard',pad:.06}},
+ pixel:{name:'Pixel art',fps:8,hint:'Dithered 16-bit, game windows',font:'"Pixelify Sans"',wt:600,small:'"Pixelify Sans"',min:24,fx:{sh:'hard',pad:.06}},
  halftone:{name:'Halftone',hint:'Comic dots on a two-ink press',font:'"Anton"',wt:400,small:'"Instrument Sans"'},
  neon:{name:'Neon',hint:'Glowing tubes on a dark wall',font:'"Tilt Neon"',wt:400,small:'"Tilt Neon"'},
  sketch:{name:'Sketchbook',hint:'Pencil hatching, wobbly lines',font:'"Caveat Brush"',wt:400,small:'"Caveat Brush"',min:22},
@@ -72,16 +72,16 @@ const STYLES={
  riso:{name:'Risograph',hint:'Two drum inks, off register',font:'"Dela Gothic One"',wt:400,small:'"DM Mono"'},
  swiss:{name:'Swiss grid',hint:'Grid, black, white and one red',font:'"Instrument Sans"',wt:700,small:'"Instrument Sans"'},
  wash:{name:'Watercolour',hint:'Pigment blooms on warm paper',font:'"Instrument Sans"',wt:400,small:'"Instrument Sans"'},
- anime:{name:'Anime cel',hint:'Cel shading, line art, sparkles',font:'"Mochiy Pop One"',wt:400,small:'"Mochiy Pop One"',fx:{sh:'soft',r:16,pad:.07,sheen:.25}},
+ anime:{name:'Anime cel',fps:12,hint:'Cel shading, line art, sparkles',font:'"Mochiy Pop One"',wt:400,small:'"Mochiy Pop One"',fx:{sh:'soft',r:16,pad:.07,sheen:.25}},
  racing:{name:'Racing',hint:'Livery stripes, carbon, speed',font:'"Russo One"',wt:400,small:'"Russo One"',it:1,fx:{sh:'long',pad:.04,sheen:.45}},
  luxury:{name:'Luxury',hint:'Black, gold foil, wide margins',font:'"Cormorant Garamond"',wt:600,small:'"Cormorant Garamond"',min:16,fx:{sh:'deep',r:2,pad:.1,sheen:.3}},
  ink:{name:'Sumi ink',hint:'Wet brush, dry streaks, red seal',font:'"Kaushan Script"',wt:400,small:'"Kaushan Script"',min:18,fx:{pad:.08}},
- comic:{name:'Comic book',hint:'Inked panels, primaries, POW',font:'"Bangers"',wt:400,small:'"Bangers"',min:16,fx:{sh:'hard',pad:.06}},
+ comic:{name:'Comic book',fps:12,hint:'Inked panels, primaries, POW',font:'"Bangers"',wt:400,small:'"Bangers"',min:16,fx:{sh:'hard',pad:.06}},
  minimal:{name:'Minimal',hint:'Hairlines, white space, one accent',font:'"Jost"',wt:300,small:'"Jost"',fx:{pad:.13}},
  nature:{name:'Botanical',hint:'Leaves, petals, vines on sage',font:'"Fraunces"',wt:600,small:'"Fraunces"',fx:{sh:'soft',r:22,pad:.08}},
  haunted:{name:'Haunted',hint:'Fog, drips, glow from below',font:'"Creepster"',wt:400,small:'"Creepster"',min:16,fx:{sh:'glow',r:6,pad:.06}},
  scifi:{name:'Sci-fi',hint:'Holo glass, starfield, clean lines',font:'"Orbitron"',wt:700,small:'"Orbitron"',fx:{sh:'glow',r:18,pad:.07,sheen:.5}},
- dots:{name:'Dot matrix',hint:'Everything as glowing LED dots',font:'"DotGothic16"',wt:400,small:'"DotGothic16"',min:18,fx:{sh:'glow',r:4,pad:.05}},
+ dots:{name:'Dot matrix',fps:15,hint:'Everything as glowing LED dots',font:'"DotGothic16"',wt:400,small:'"DotGothic16"',min:18,fx:{sh:'glow',r:4,pad:.05}},
  classic:{name:'Letterpress',hint:'Aged paper, sepia, worn ink',font:'"IM Fell English"',wt:400,small:'"IM Fell English"',min:16,fx:{sh:'soft',pad:.08}},
  lino:{name:'Linocut',hint:'Carved block, black and one ink',font:'"Anton"',wt:400,small:'"Space Mono"'}};
 function stylePal(P,s){const lt=lum(P.bg)>lum(P.ink)?P.bg:P.ink,dk=lt===P.bg?P.ink:P.bg;
@@ -125,6 +125,9 @@ let ST='print',boil=0;
 const hash=(a,b)=>rng(Math.round(a*7)*73856093^Math.round(b*7)*19349663^boil*83492791);
 // still: like hash but fixed in time, for things that were printed or cut once (paper, washes)
 const still=(a,b)=>rng(Math.round(a*7)*73856093^Math.round(b*7)*19349663^7919);
+// Glitch: each mark leaves cyan and magenta ghosts that jump on every boil
+let GL=0;
+function glitched(c,col,f){if(ST!=='glitch'||GL)return;GL=1;const q=hash(boil,7),d=2+q()*3;c.save();c.globalAlpha*=.45;c.translate(-d,0);f('#00e5ff');c.translate(d*2,q()<.5?1:0);f('#ff2bd6');c.restore();GL=0}
 // Risograph: every mark is printed twice, the second drum's ink a little off register
 let INKS=null,RIS=0,PEN={ink:'#000',bg:'#fff'};
 function overprint(c,col,f){if(ST!=='riso'||RIS||!INKS)return;RIS=1;const o=col===INKS[1]?INKS[0]:INKS[1];c.save();c.globalCompositeOperation='multiply';c.globalAlpha*=.78;c.translate(2.6,-2.1);f(o);c.restore();RIS=0}
@@ -134,7 +137,10 @@ function tornRect(x,y,w,h){const q=still(x+w,y+h),a=(q()-.5)*.045,cx=x+w/2,cy=y+
  for(const[x0,y0,x1,y1,nx,ny]of[[x,y,x+w,y,0,-1],[x+w,y,x+w,y+h,1,0],[x+w,y+h,x,y+h,0,1],[x,y+h,x,y,-1,0]]){const n=Math.max(1,Math.round(Math.hypot(x1-x0,y1-y0)/9));for(let i=0;i<n;i++){const k=i/n,j=(q()-.3)*1.8;e(x0+(x1-x0)*k+nx*j,y0+(y1-y0)*k+ny*j)}}return P}
 // Watercolour: pigment pools at the edge of a wash, so a shape is a pale fill with a darker rim
 function washShape(c,trace,col,q){const g=c.globalAlpha;c.fillStyle=col;for(let k=0;k<2;k++){c.globalAlpha=g*.42;trace((q()-.5)*3,(q()-.5)*3);c.fill()}c.globalAlpha=g*.55;c.strokeStyle=col;c.lineWidth=1.6;trace(0,0);c.stroke();c.globalAlpha=g}
-function box(c,x,y,w,h,col,r=0){overprint(c,col,o=>box(c,x,y,w,h,o,r));c.fillStyle=col;c.strokeStyle=col;
+function box(c,x,y,w,h,col,r=0){overprint(c,col,o=>box(c,x,y,w,h,o,r));glitched(c,col,o=>box(c,x,y,w,h,o,r));c.fillStyle=col;c.strokeStyle=col;
+ // Swiss: everything sits on a 4px grid, flat and square
+ if(ST==='swiss'){const S=v=>Math.round(v/4)*4;const X=S(x),Y=S(y);c.fillRect(X,Y,S(x+w)-X||(w<0?-4:4),S(y+h)-Y||(h<0?-4:4));return}
+ if(ST==='glitch'&&Math.abs(h)>=6){const q=hash(x,y),n=3;for(let i=0;i<n;i++){const d=q()<.3?(q()-.5)*10:0;c.fillRect(x+d,y+h*i/n,w,h/n+.5)}return}
  if(ST==='scifi'&&Math.abs(w)>=4&&Math.abs(h)>=4){if(w<0){x+=w;w=-w}if(h<0){y+=h;h=-h}const R=Math.min(w,h)/2,g=c.globalAlpha,tr=()=>{c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,R);else c.rect(x,y,w,h)};
   // a glass capsule: tinted fill, a lit cap and a thin rim
   tr();c.globalAlpha=g*.3;c.fill();c.globalAlpha=g;c.lineWidth=1.2;tr();c.stroke();c.save();tr();c.clip();if(h>=w)c.fillRect(x,y,w,Math.min(4,h));else c.fillRect(x+w-Math.min(4,w),y,Math.min(4,w),h);c.restore();return}
@@ -168,7 +174,8 @@ function box(c,x,y,w,h,col,r=0){overprint(c,col,o=>box(c,x,y,w,h,o,r));c.fillSty
  if(ST==='neon'){r=Math.min(w,h)/2}
  if(ST==='cyber'&&Math.abs(w)>6&&Math.abs(h)>6){const k=Math.min(Math.abs(w),Math.abs(h))*.28,sx=Math.sign(w)*k,sy=Math.sign(h)*k;c.beginPath();c.moveTo(x,y);c.lineTo(x+w-sx,y);c.lineTo(x+w,y+sy);c.lineTo(x+w,y+h);c.lineTo(x+sx,y+h);c.lineTo(x,y+h-sy);c.closePath();c.fill();return}
  if(r>1&&c.roundRect){c.beginPath();c.roundRect(x,y,w,h,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));c.fill()}else c.fillRect(x,y,w,h)}
-function path(c,pts,col,lw,close,fill){
+function path(c,pts,col,lw,close,fill){glitched(c,col||fill,o=>path(c,pts,col&&o,lw,close,fill&&o));
+ if(ST==='swiss'){lw=Math.max(2,lw*1.35);c.lineCap='square';c.lineJoin='miter'}
  if(ST==='scifi'&&col&&pts.length>1){c.save();c.globalAlpha*=.22;c.strokeStyle=col;c.lineWidth=lw*3.5;c.lineJoin=c.lineCap='round';c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));if(close)c.closePath();c.stroke();c.restore();lw=Math.max(1,lw*.7)}
  if(ST==='comic'&&pts.length>1){const tr=()=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));if(close)c.closePath()};c.lineJoin='miter';c.lineCap='butt';if(fill){tr();c.fillStyle=fill;c.fill()}c.strokeStyle=PEN.ink;c.lineWidth=(col?lw:0)+3.2;tr();c.stroke();if(col){c.strokeStyle=col;c.lineWidth=lw;tr();c.stroke()}return}
  if(ST==='minimal')lw=Math.max(.75,lw*.45);
@@ -186,7 +193,8 @@ function path(c,pts,col,lw,close,fill){
  if(ST==='cutout'&&col&&!fill&&pts.length>1){c.save();c.globalAlpha*=.28;c.strokeStyle='#140c00';c.lineWidth=lw*1.7;c.lineJoin='round';c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x+3,y+3.5):c.moveTo(x+3,y+3.5));if(close)c.closePath();c.stroke();c.restore()}
  const go=j=>{c.beginPath();const q=j?hash(pts[0][0],pts[0][1]+j):0;pts.forEach(([x,y],i)=>{if(j&&!(i%3)){x+=(q()-.5)*4;y+=(q()-.5)*4}i?c.lineTo(x,y):c.moveTo(x,y)});if(close)c.closePath()};
  go(ST==='sketch'?1:0);if(fill){c.fillStyle=fill;c.fill()}if(!col)return;c.strokeStyle=col;c.lineWidth=ST==='cutout'?lw*1.7:lw;c.lineJoin='round';c.stroke();if(ST==='sketch'){go(2);c.stroke()}}
-function arc(c,x,y,r,a,b,col,lw){if(ST==='riso'){lw=Math.max(lw,2.6);overprint(c,col,o=>arc(c,x,y,r,a,b,o,lw))}c.strokeStyle=col;c.lineWidth=lw;
+function arc(c,x,y,r,a,b,col,lw){glitched(c,col,o=>arc(c,x,y,r,a,b,o,lw));
+ if(ST==='swiss'){c.strokeStyle=col;c.lineCap='butt';c.lineWidth=Math.max(3,lw*1.6);c.beginPath();c.arc(x,y,Math.max(0,r),a,b);c.stroke();return}if(ST==='riso'){lw=Math.max(lw,2.6);overprint(c,col,o=>arc(c,x,y,r,a,b,o,lw))}c.strokeStyle=col;c.lineWidth=lw;
  if(ST==='cyber'){const L=Math.max(3,lw*2.5);c.setLineDash([L,L*.6]);c.beginPath();c.arc(x,y,Math.max(0,r),a,b);c.stroke();c.setLineDash([]);return}
  if(ST==='wash'){const g=c.globalAlpha,q=still(x+r,y);c.lineCap='round';for(const[k,al]of[[2.2,.18],[1.3,.32],[.7,.7]]){c.globalAlpha=g*al;c.lineWidth=lw*k;c.beginPath();c.arc(x+(q()-.5)*2,y+(q()-.5)*2,Math.max(0,r),a,b);c.stroke()}c.globalAlpha=g;return}
  if(ST==='anime'){c.lineCap='round';c.strokeStyle=PEN.ink;c.lineWidth=lw+2.6;c.beginPath();c.arc(x,y,Math.max(0,r),a,b);c.stroke();c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.arc(x,y,Math.max(0,r),a,b);c.stroke();return}
@@ -197,7 +205,8 @@ function arc(c,x,y,r,a,b,col,lw){if(ST==='riso'){lw=Math.max(lw,2.6);overprint(c
  if(ST==='nature'&&r>14&&Math.abs(b-a)>.3){c.lineCap='round';c.beginPath();c.arc(x,y,r,a,b);c.stroke();const n=Math.floor(Math.abs(b-a)*r/34);c.fillStyle=col;for(let i=1;i<=n;i++){const t=a+(b-a)*i/(n+1),px=x+Math.cos(t)*r,py=y+Math.sin(t)*r,o=t+(i%2?.9:-.9)+Math.PI/2,L=Math.min(9,lw*3+3);c.save();c.translate(px,py);c.rotate(o);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(L*.5,-L*.45,L,0);c.quadraticCurveTo(L*.5,L*.45,0,0);c.fill();c.restore()}return}
  if(ST==='ink'){const n=Math.min(48,Math.max(6,Math.round(Math.abs(b-a)*r/8)));c.lineCap='round';for(let i=0;i<n;i++){c.lineWidth=Math.max(.6,lw*(.35+1.4*Math.sin(Math.PI*(i+.5)/n)));c.beginPath();c.arc(x,y,Math.max(0,r),a+(b-a)*i/n,a+(b-a)*(i+1)/n+.01);c.stroke()}return}
  if(ST==='cutout'&&lw>2){c.save();c.globalAlpha*=.28;c.strokeStyle='#140c00';c.beginPath();c.arc(x+3,y+3.5,Math.max(0,r),a,b);c.stroke();c.restore()}if(ST==='sketch'){for(let k=0;k<2;k++){const q=hash(r,k);c.beginPath();c.ellipse(x+(q()-.5)*4,y+(q()-.5)*4,Math.max(1,r+(q()-.5)*4),r,q()*.1,a,b);c.lineWidth=Math.min(lw,5);c.stroke()}return}c.beginPath();c.arc(x,y,Math.max(0,r),a,b);c.stroke()}
-function dot(c,x,y,r,col){overprint(c,col,o=>dot(c,x,y,r,o));
+function dot(c,x,y,r,col){overprint(c,col,o=>dot(c,x,y,r,o));glitched(c,col,o=>dot(c,x,y,r,o));
+ if(ST==='glitch'){c.fillStyle=col;const s=Math.max(2,Math.round(r*1.6/2)*2);c.fillRect(Math.round(x-s/2),Math.round(y-s/2),s,s);return}
  if(ST==='scifi'&&r>3){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=1.2;c.beginPath();c.arc(x,y,r,0,TAU);c.stroke();c.beginPath();c.arc(x,y,r*.38,0,TAU);c.fill();return}
  if(ST==='comic'&&r>2){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.strokeStyle=PEN.ink;c.lineWidth=Math.min(2.6,r*.45);c.stroke();return}
  if(ST==='minimal'){c.fillStyle=col;c.beginPath();c.arc(x,y,Math.max(1,r*.55),0,TAU);c.fill();return}
@@ -398,7 +407,11 @@ function finish(cv,c,st,P,A,m,pic,opaque,power){const w=cv.width,h=cv.height,r=r
   const o=Math.min(w,h)*.03;c.strokeStyle=P.ink;c.lineWidth=3;c.strokeRect(o,o,w-o*2,h-o*2);c.lineWidth=.9;c.strokeRect(o+5,o+5,w-o*2-10,h-o*2-10);c.fillStyle=P.ink;for(const[X,Y]of[[o+5,o+5],[w-o-5,o+5],[o+5,h-o-5],[w-o-5,h-o-5]]){c.beginPath();c.arc(X,Y,2.6,0,TAU);c.fill()}}
  else if(st==='cutout'&&pic&&opaque){const b=small(cv,3),x=b.getContext('2d'),d=x.getImageData(0,0,b.width,b.height),o=d.data,k=[P.bg,P.ink,P.a,P.b,P.c].filter((v,i,a)=>a.indexOf(v)===i).sort((p,q)=>lum(p)-lum(q)).map(hex);for(let i=0;i<o.length;i+=4){const v=clamp((o[i]*.3+o[i+1]*.59+o[i+2]*.11)/255*1.15)*(k.length-.01)|0,q=k[Math.min(v,k.length-1)];o[i]=q[0];o[i+1]=q[1];o[i+2]=q[2]}x.putImageData(d,0,0);c.drawImage(b,0,0,w,h)}}
 
-function drawPart(m,w,h,P0,gst,A,power,key){const K=PARTS[m.type],st=m.style||gst,back=m.back||(K.clear?'clear':'panel');let P=stylePal(P0,st);const cv=buf(key,w,h),c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,w,h);ST=st;boil=Math.floor(A.t*5);INKS=st==='riso'?[P.a,P.b]:null;PEN={ink:P.ink,bg:P.bg,c:P.c};const fx=STYLES[st].fx;
+function pace(A,st){const fps=STYLES[st].fps;let t=A.t;if(fps)t=Math.floor(t*fps)/fps;
+ // Glitch: now and then the picture freezes for a beat, like a stalled stream
+ if(st==='glitch'){const k=Math.floor(A.t*2.5);if(rng(k*977+13)()<.22)t=k/2.5}
+ if(t===A.t)return A;const f=clamp(Math.round(t*FPS),0,A.T.F-1);return{...A,t,f,since:A.since-(A.t-t),rms:A.T.rms[f]}}
+function drawPart(m,w,h,P0,gst,A0,power,key){const K=PARTS[m.type],st=m.style||gst,A=pace(A0,st),back=m.back||(K.clear?'clear':'panel');let P=stylePal(P0,st);const cv=buf(key,w,h),c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,w,h);ST=st;boil=Math.floor(A.t*5);INKS=st==='riso'?[P.a,P.b]:null;PEN={ink:P.ink,bg:P.bg,c:P.c};const fx=STYLES[st].fx;
  const pic=m.type==='picture',opaque=pic||back!=='clear';if(back==='solid'&&!pic&&(st==='neon'||st==='cyber'))P={...P,panel:mix(P[m.col||'a'],'#000000',st==='cyber'?.8:.74)};else if(back==='solid'&&!pic){const k=P[m.col||'a'];P={...P,panel:k,line:mix(k,P.bg,.35),a:readable(k,P.bg),b:readable(k,P.ink),c:contrast(P.c,k)<1.6?P.bg:P.c,ink:readable(k,P.ink),bg:P.bg}}
  if(opaque&&!pic){c.fillStyle=P.panel;c.fillRect(0,0,w,h);panelTex(c,st,P,w,h)}c.lineCap=st==='neon'||st==='sketch'?'round':'butt';c.textBaseline='alphabetic';
  let col=back==='solid'?P.a:P[m.col||(['words','title','clock'].includes(m.type)?'ink':'a')];const pad=!opaque||K.bare||['roll','keys','heat'].includes(m.type)?0:Math.min(w,h)*(fx?.pad??.05);
