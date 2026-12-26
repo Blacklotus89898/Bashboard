@@ -59,11 +59,12 @@ $('schemes').innerHTML=Object.entries(SCHEMES).filter(([k])=>!SEASONAL[k]).map(s
 $('styles').innerHTML=Object.entries(STYLES).map(([k,s])=>`<button data-s="${k}"><canvas width="240" height="150"></canvas>${s.name}</button>`).join('');
 $('customs').innerHTML=['Paper','Text','First','Second','Accent'].map((n,i)=>`<label>${n}<input type="color" id="col${i}"></label>`).join('');
 $('backs').innerHTML=seg('back',BACK,S.back);
+function tile(b,A,P){const x=b.firstChild.getContext('2d'),k=b.dataset.type,s=PARTS[k].size,z=Math.max(400/(s[0]*U),280/(s[1]*U)),r=drawPart({type:k,id:0,kind:0},Math.round(400/z*Math.min(1,z))||400,Math.round(280/z*Math.min(1,z))||280,P,S.style,A,S.power,'thumb');x.fillStyle=stylePal(P,S.style).bg;x.fillRect(0,0,200,140);x.drawImage(r.cv,0,0,200,140)}
+let hov=null,hovRaf=0;function hoverTile(b){cancelAnimationFrame(hovRaf);hov=b;if(!b||!T||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const t0=performance.now(),s0=Math.min(9.5,T.dur*.4);let lt=0;const go=q=>{if(hov!==b)return;hovRaf=requestAnimationFrame(go);if(q-lt<50)return;lt=q;const A=moment(Math.min(T.dur,s0+(q-t0)/1e3));A.since=9;try{tile(b,A,palette(S.colors))}catch{}};hovRaf=requestAnimationFrame(go)}
 let thumbT=0;function thumbs(){clearTimeout(thumbT);thumbT=setTimeout(()=>{if(!T)return;const A=moment(Math.min(9.5,T.dur*.4)),P=palette(S.colors);A.since=9;
- if(tab==='parts')$('tray').querySelectorAll('button').forEach(b=>{const c=b.firstChild,x=c.getContext('2d'),k=b.dataset.type,s=PARTS[k].size,z=Math.max(400/(s[0]*U),280/(s[1]*U)),r=drawPart({type:k,id:0,kind:0},Math.round(400/z*Math.min(1,z)*1.0)||400,Math.round(280/z*Math.min(1,z))||280,P,S.style,A,S.power,'thumb');x.fillStyle=stylePal(P,S.style).bg;x.fillRect(0,0,200,140);x.drawImage(r.cv,0,0,200,140)});
+ if(tab==='parts')$('tray').querySelectorAll('button').forEach(b=>tile(b,A,P));
  if(tab==='look')$('styles').querySelectorAll('button').forEach(b=>{const x=b.firstChild.getContext('2d'),k=b.dataset.s;x.drawImage(drawPart({type:'picture',id:0,kind:0,pic:4},480,300,P,k,A,.7,'thumb').cv,0,0,240,150);x.drawImage(drawPart({type:'bars',id:0,kind:0},300,150,P,k,A,.4,'thumb').cv,8,78,128,64)})},120)}
 function ui(){const p=palette(S.colors),e=document.documentElement.style,desk=mix(p.bg,p.a,.3),bt=contrast(p.c,p.bg)<1.5?p.ink:p.c,ink=readable(p.bg,p.ink);for(const[k,v]of Object.entries({bg:p.bg,ink,desk,deskink:readable(desk,p.ink),soft:mix(p.bg,p.a,.16),softink:readable(mix(p.bg,p.a,.16),p.ink),line:mix(p.bg,ink,.3),hot:bt,hotink:readable(bt,p.bg)}))e.setProperty('--'+k,v);document.documentElement.style.colorScheme=lum(p.bg)<.2?'dark':'light';
- $('project').textContent=S.title||'Untitled';
  const[W,H]=size();$('sheet').style.setProperty('--r',W/H);
  const keepF=document.activeElement?.dataset?.id;$('edit').innerHTML=S.mods.map(m=>`<div class="m" tabindex="0" role="button" data-id="${m.id}" aria-label="${PARTS[m.type].name}" aria-pressed="${m.id===sel}" style="left:${m.x/cols()*100}%;top:${m.y/rows()*100}%;width:${m.w/cols()*100}%;height:${m.h/rows()*100}%">${m.id===sel?'<b></b>':''}</div>`).join('');if(keepF)$('edit').querySelector(`[data-id="${keepF}"]`)?.focus({preventScroll:true});
  $('undo').disabled=!hi;$('redo').disabled=hi>=hist.length-1;
@@ -111,7 +112,7 @@ $('mix').onclick=()=>{mixLayout();mixColour();mixStyle();S.back=pick(Object.keys
 let before=null,wake=0,mixedAt=0;const root=document.documentElement;
 function fitShow(){const s=innerWidth>=innerHeight?'1920x1080':'1080x1920';if(S.shape!==s){const w=cols(),h=rows();S.shape=s;S.mods=scale(S.mods,w,h,cols(),rows())}ui()}
 function stir(){root.classList.remove('calm');clearTimeout(wake);wake=setTimeout(()=>root.classList.add('calm'),2500)}
-function showOn(){if(before||rec)return;before=JSON.stringify(S);sel=null;root.classList.add('show');mixedAt=0;fitShow();stir();root.requestFullscreen?.().catch(()=>{})}
+function showOn(){if(before||rec)return;before=JSON.stringify(S);sel=null;root.classList.add('show');mixedAt=0;{const c=document.getElementById('card');c.textContent=S.title||'';c.classList.remove('go');void c.offsetWidth;if(S.title)c.classList.add('go')}fitShow();stir();root.requestFullscreen?.().catch(()=>{})}
 function showOff(){if(!before)return;S=JSON.parse(before);before=null;clearTimeout(wake);root.classList.remove('show','calm');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});makeCuts();fields();ui()}
 function remix(){mixLayout();mixColour();mixStyle();S.back=pick(Object.keys(BACK));ui()}
 hooks.cut=n=>{if(before&&$('keepmix').checked&&Math.abs(n-mixedAt)>=4){mixedAt=n;remix()}};
@@ -152,9 +153,7 @@ async function loadSong(f){if(rec)return false;const id=++job;if(f.size>6e8){say
  if(isMidi(f)){const n=parseMidi(await f.arrayBuffer());tr=await analyse(await synth(n),n,pc)}
  else{ensure().catch(()=>{});let b;try{b=await ac.decodeAudioData(await f.arrayBuffer())}catch(e){if(isVid(f)&&id===job){await loadPics([f]);say(f.name+' has no sound this browser can read, so it was added as a picture.');return false}throw e}
   if(b.duration>1800){say(f.name+' is longer than 30 minutes. Try a shorter file.');return false}if(isVid(f))try{clip=await openVideo(f)}catch{}tr=await analyse(b,null,pc)}
- if(id!==job)return false;dropSync();if(clip?.w){mine=ownScenes?scenes:null;scenes=[{...clip,sync:true}];ownScenes=true}tr.name=f.name;setTrack(tr);
- $('track').textContent=$('track').title=f.name;$('importSong').textContent='Replace music';
- ui();say(f.name+' is ready. Press Play.');return true}catch(e){console.error(e);if(id===job)say('Could not read '+f.name+'. Try MP4, MP3, WAV or a .mid file.');return false}}
+ if(id!==job)return false;dropSync();if(clip?.w){mine=ownScenes?scenes:null;scenes=[{...clip,sync:true}];ownScenes=true}tr.name=f.name;setTrack(tr);ui();say(f.name+' is ready. Press Play.');return true}catch(e){console.error(e);if(id===job)say('Could not read '+f.name+'. Try MP4, MP3, WAV or a .mid file.');return false}}
 // the notes heard in a song, played on the built-in piano
 async function useSound(k){if(!T||rec)return;const id=++job,was=playing,at=idle?0:now(),orig=T.of||T;halt();if(k==='orig')T=orig;else{if(!orig.piano){say('Turning '+(orig.name||'the song')+' into piano…');const tr=await analyse(await synth(orig.notes),orig.notes,()=>{});if(id!==job)return;tr.of=orig;tr.lo=orig.lo;tr.hi=orig.hi;orig.piano=tr}T=orig.piano}
  idle=false;pos=Math.min(at,T.dur-.1);makeCuts();say(k==='orig'?'Playing the original sound.':'Playing the notes on piano. They are picked out by ear, so expect some wrong ones.');if(was)start()}
@@ -164,18 +163,16 @@ function zipOne(name,data){let c=~0;for(const b of data){c^=b;for(let i=0;i<8;i+
 $('midi').onclick=async()=>{if(!T)return;const t=T.of||T,b=(t.name||'demo').replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'notes',d=writeMidi(t.notes);try{await(hooks.midi?hooks.midi(b+'.mid',new Blob([d])):dl.save({filename:b+' midi.zip',data:zipOne(b+'.mid',d)}));say('MIDI file saved, with '+t.notes.length+' notes.')}catch(e){say('The MIDI file was not saved. '+(e?.message||''))}};
 async function loadPics(fs){const got=[];for(const f of fs){const url=URL.createObjectURL(f);try{if(f.type.startsWith('video/')){const v=document.createElement('video');v.muted=v.loop=v.playsInline=true;v.src=url;await new Promise((a,b)=>{v.onloadeddata=a;v.onerror=b});v.play().catch(()=>{});got.push({el:v,w:v.videoWidth,h:v.videoHeight})}else{const i=new Image;i.src=url;await i.decode();const k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=mk(Math.max(1,i.naturalWidth*k|0),Math.max(1,i.naturalHeight*k|0));c.getContext('2d').drawImage(i,0,0,c.width,c.height);got.push({el:c,w:c.width,h:c.height});URL.revokeObjectURL(url)}}catch{say('Could not open '+f.name+'.')}}
  if(got.length){if(scenes.some(s=>s.sync)&&mine)mine=mine.concat(got);scenes=ownScenes?scenes.concat(got):got;ownScenes=true;say(scenes.length+(scenes.length===1?' picture':' pictures')+' in the mix.');ui()}}
-$('importSong').onclick=()=>$('song').click();
-$('export').onclick=()=>{show('keep');$('t-keep').scrollTop=0;$('shape').focus()};
 $('song').onchange=e=>{if(e.target.files[0])loadSong(e.target.files[0]);e.target.value=''};$('pics').onchange=e=>{loadPics([...e.target.files]);e.target.value=''};
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const p=[];for(const f of e.dataTransfer?.files||[])/^image\//.test(f.type)?p.push(f):loadSong(f);if(p.length)loadPics(p)});
 $('play').onclick=()=>rec?endRec():playing?halt():start();$('seek').oninput=e=>{if(!T||rec)return;const w=playing;halt();idle=false;pos=e.target.value/1000*T.dur;if(w)start()};$('seek').onchange=e=>e.target.blur();
 
 /* ---------- recording ---------- */
-let rec=null,recT=0,clip=null,dl=null,ext='mp4';const rm=s=>$('recmsg').textContent=s,off=()=>{$('rec').textContent='Record from here';for(const i of['song','importSong','shape','seek','len','sound'])$(i).disabled=false};
+let rec=null,recT=0,clip=null,dl=null,ext='mp4';const rm=s=>$('recmsg').textContent=s,off=()=>{$('rec').textContent='Record from here';for(const i of['song','shape','seek','len','sound'])$(i).disabled=false};
 async function beginRec(){if(!T)return;const type=window.MediaRecorder&&['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!type||!cv.captureStream)return rm('This browser cannot record. Use your screen recorder instead.');
  try{halt();await ensure();const st=cv.captureStream(30),parts=[];recDest.stream.getAudioTracks().forEach(a=>st.addTrack(a));rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:1e7,audioBitsPerSecond:192000});rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
  rec.onstop=()=>{clip=new Blob(parts,{type:type.split(';')[0]});ext=type.includes('mp4')?'mp4':'webm';rec=null;off();rm(`Ready: ${ext.toUpperCase()}, ${(clip.size/1048576).toFixed(1)} MB.`+(ext==='webm'?' Instagram wants MP4, so convert it first or record in current Chrome or Safari.':'')+(dl?'':' Saving is not available in this view.'));$('save').hidden=!dl};
- for(const i of['song','importSong','shape','seek','len','sound'])$(i).disabled=true;$('save').hidden=true;$('rec').textContent='Stop recording';rm('Recording…');rec.start(1000);await start();if(+$('len').value)recT=setTimeout(endRec,$('len').value*1000+60)}catch(e){console.error(e);rec=null;off();rm('Recording did not start in this browser.')}}
+ for(const i of['song','shape','seek','len','sound'])$(i).disabled=true;$('save').hidden=true;$('rec').textContent='Stop recording';rm('Recording…');rec.start(1000);await start();if(+$('len').value)recT=setTimeout(endRec,$('len').value*1000+60)}catch(e){console.error(e);rec=null;off();rm('Recording did not start in this browser.')}}
 function endRec(){clearTimeout(recT);if(rec&&rec.state!=='inactive')rec.stop();halt()}
 $('rec').onclick=()=>rec?endRec():beginRec();
 const fname=e=>((S.title||'bashboard').replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'bashboard')+'.'+e;
@@ -186,5 +183,5 @@ window.claude?.use?.('downloads').then(d=>{dl=d;$('still').hidden=$('midi').hidd
 window.Bash={hooks,loadSong,loadPics,start,halt,ensure,show,say,valid,isPlaying:()=>playing,isIdle:()=>idle,busy:()=>!!rec,look:()=>JSON.parse(JSON.stringify(S)),setLook(o){const v=valid(o);if(!v)return false;S=v;sel=null;makeCuts();fields();commit();return true},setSaver(f){dl={save:f};hooks.midi=(filename,data)=>f({filename,data});$('still').hidden=$('midi').hidden=false}};
 fields();listLooks();ui();loop();
 (async()=>{const id=++job,n=demoNotes();try{const tr=await analyse(await synth(n),n,()=>{});if(id===job){setTrack(tr);T.name='demo piece';say('Showing a demo piece, silent until you press Play.')}}catch(e){console.error(e);say('Add a song to begin.')}})();
-document.fonts?.ready.then(thumbs);Promise.all(Object.values(STYLES).map(s=>document.fonts.load(`${s.wt} 40px ${s.font}`))).then(thumbs).catch(()=>{});
+document.fonts?.ready.then(thumbs);{const tr=document.getElementById('tray');tr.addEventListener('pointerover',e=>{const b=e.target.closest?.('button');if(b&&b!==hov&&tr.contains(b))hoverTile(b)});tr.addEventListener('pointerleave',()=>{if(hov){hoverTile(null);thumbs()}})}Promise.all(Object.values(STYLES).map(s=>document.fonts.load(`${s.wt} 40px ${s.font}`))).then(thumbs).catch(()=>{});
 }
