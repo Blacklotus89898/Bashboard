@@ -76,6 +76,10 @@ const STYLES={
  racing:{name:'Racing',hint:'Livery stripes, carbon, speed',font:'"Russo One"',wt:400,small:'"Russo One"',it:1,fx:{sh:'long',pad:.04,sheen:.45}},
  luxury:{name:'Luxury',hint:'Black, gold foil, wide margins',font:'"Cormorant Garamond"',wt:600,small:'"Cormorant Garamond"',min:16,fx:{sh:'deep',r:2,pad:.1,sheen:.3}},
  ink:{name:'Sumi ink',hint:'Wet brush, dry streaks, red seal',font:'"Kaushan Script"',wt:400,small:'"Kaushan Script"',min:18,fx:{pad:.08}},
+ comic:{name:'Comic book',hint:'Inked panels, primaries, POW',font:'"Bangers"',wt:400,small:'"Bangers"',min:16,fx:{sh:'hard',pad:.06}},
+ minimal:{name:'Minimal',hint:'Hairlines, white space, one accent',font:'"Jost"',wt:300,small:'"Jost"',fx:{pad:.13}},
+ nature:{name:'Botanical',hint:'Leaves, petals, vines on sage',font:'"Fraunces"',wt:600,small:'"Fraunces"',fx:{sh:'soft',r:22,pad:.08}},
+ haunted:{name:'Haunted',hint:'Fog, drips, glow from below',font:'"Creepster"',wt:400,small:'"Creepster"',min:16,fx:{sh:'glow',r:6,pad:.06}},
  lino:{name:'Linocut',hint:'Carved block, black and one ink',font:'"Anton"',wt:400,small:'"Space Mono"'}};
 function stylePal(P,s){const lt=lum(P.bg)>lum(P.ink)?P.bg:P.ink,dk=lt===P.bg?P.ink:P.bg;
  if(s==='neon'){const bg=mix(dk,'#000000',.6),up=c=>lum(c)<.3?mix(c,'#ffffff',.42):c;return{bg,ink:mix(lt,'#ffffff',.5),a:up(P.a),b:'#ffffff',c:up(P.c),panel:mix(bg,P.a,.09),line:mix(bg,P.a,.35)}}
@@ -97,6 +101,14 @@ function stylePal(P,s){const lt=lum(P.bg)>lum(P.ink)?P.bg:P.ink,dk=lt===P.bg?P.i
  if(s==='luxury')return{bg:'#0b0a08',ink:'#efe6d2',a:'#c9a45c',b:'#8a7346',c:'#f3d48b',panel:'#14120e',line:'#c9a45c'};
  // Sumi ink: black ink and grey wash on rice paper, a red seal
  if(s==='ink')return{bg:'#f1ebde',ink:'#141414',a:'#141414',b:'#5d5d5d',c:'#c8102e',panel:'#f1ebde',line:'#141414'};
+ // Comic book: newsprint, black ink, process primaries
+ if(s==='comic')return{bg:'#fff3d6',ink:'#111111',a:'#e8262c',b:'#1f6fd1',c:'#ffd400',panel:'#fffdf5',line:'#111111'};
+ // Minimal: warm white, near black, one accent from the scheme
+ if(s==='minimal'){const bg='#f6f5f2';return{bg,ink:'#1b1b1b',a:'#1b1b1b',b:'#a3a3a3',c:contrast(P.a,bg)>2.5?P.a:'#e0452b',panel:bg,line:'#dcdbd6'}}
+ // Botanical: sage paper, moss, terracotta and ochre
+ if(s==='nature')return{bg:'#e9ecdc',ink:'#24321f',a:'#4f7a3a',b:'#c56a3e',c:'#d9a441',panel:'#f5f4e9',line:'#b9c2a4'};
+ // Haunted: midnight purple, pumpkin, slime and a violet glow
+ if(s==='haunted')return{bg:'#140d1f',ink:'#ffe9c7',a:'#ff7a1a',b:'#8be04e',c:'#b066ff',panel:'#1f1530',line:'#3b2a52'};
  return P}
 
 /* ---------- pen: every part draws with these, so a style changes all of them ---------- */
@@ -114,6 +126,15 @@ function tornRect(x,y,w,h){const q=still(x+w,y+h),a=(q()-.5)*.045,cx=x+w/2,cy=y+
 // Watercolour: pigment pools at the edge of a wash, so a shape is a pale fill with a darker rim
 function washShape(c,trace,col,q){const g=c.globalAlpha;c.fillStyle=col;for(let k=0;k<2;k++){c.globalAlpha=g*.42;trace((q()-.5)*3,(q()-.5)*3);c.fill()}c.globalAlpha=g*.55;c.strokeStyle=col;c.lineWidth=1.6;trace(0,0);c.stroke();c.globalAlpha=g}
 function box(c,x,y,w,h,col,r=0){overprint(c,col,o=>box(c,x,y,w,h,o,r));c.fillStyle=col;c.strokeStyle=col;
+ if(ST==='comic'&&Math.abs(w)>=4&&Math.abs(h)>=4){c.fillRect(x,y,w,h);c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.fillStyle='#ffffff55';c.beginPath();for(let j=Math.min(y,y+h);j<Math.max(y,y+h);j+=5)for(let i=Math.min(x,x+w)+(j/5%2)*2.5;i<Math.max(x,x+w);i+=5){c.moveTo(i+1.1,j);c.arc(i,j,1.1,0,TAU)}c.fill();c.restore();c.strokeStyle=PEN.ink;c.lineWidth=2.5;c.strokeRect(x,y,w,h);return}
+ if(ST==='minimal'&&Math.abs(w)>=2){const k=Math.abs(w)>Math.abs(h)*1.5?1:.4;const W=w*k;c.fillRect(x+(w-W)/2,y,W,h);return}
+ if(ST==='nature'&&Math.abs(w)>=4&&Math.abs(h)>=4){if(w<0){x+=w;w=-w}if(h<0){y+=h;h=-h}const up=h>=w,cx=x+w/2,cy=y+h/2;
+  // a leaf along the long side, with its midrib
+  c.beginPath();if(up){c.moveTo(cx,y);c.quadraticCurveTo(x+w*1.1,cy,cx,y+h);c.quadraticCurveTo(x-w*.1,cy,cx,y)}else{c.moveTo(x,cy);c.quadraticCurveTo(cx,y-h*.1,x+w,cy);c.quadraticCurveTo(cx,y+h*1.1,x,cy)}c.fill();
+  if(Math.min(w,h)>6){c.strokeStyle=PEN.bg;c.globalAlpha*=.6;c.lineWidth=1;c.beginPath();if(up){c.moveTo(cx,y+h*.08);c.lineTo(cx,y+h*.95)}else{c.moveTo(x+w*.05,cy);c.lineTo(x+w*.92,cy)}c.stroke();c.globalAlpha/=.6}return}
+ if(ST==='haunted'&&Math.abs(w)>=4&&Math.abs(h)>=4){if(w<0){x+=w;w=-w}if(h<0){y+=h;h=-h}c.fillRect(x,y,w,h);const q=still(x,y+h);
+  // wax drips running off the lower edge
+  for(let i=0,n=Math.max(1,Math.round(w/14));i<n;i++){if(q()<.45)continue;const X=x+(i+.5)*w/n,L=3+q()*Math.min(18,h*.4),R=Math.min(w/n*.32,3.2);c.fillRect(X-R,y+h-1,R*2,L);c.beginPath();c.arc(X,y+h-1+L,R*1.15,0,TAU);c.fill()}return}
  if(ST==='anime'&&Math.abs(w)>=4&&Math.abs(h)>=4){if(w<0){x+=w;w=-w}if(h<0){y+=h;h=-h}const R=Math.min(r||5,w/2,h/2),tr=()=>{c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,R);else c.rect(x,y,w,h)};
   // cel: flat colour, a light band on top, a shade band on one side, navy line art
   tr();c.fill();c.save();c.clip();c.globalAlpha*=.32;c.fillStyle='#ffffff';c.fillRect(x,y,w,Math.max(2,h*.26));c.globalAlpha*=.6;c.fillStyle=PEN.ink;c.fillRect(x+w*.66,y,w*.34,h);c.restore();c.strokeStyle=PEN.ink;c.lineWidth=2;tr();c.stroke();return}
@@ -135,6 +156,8 @@ function box(c,x,y,w,h,col,r=0){overprint(c,col,o=>box(c,x,y,w,h,o,r));c.fillSty
  if(ST==='cyber'&&Math.abs(w)>6&&Math.abs(h)>6){const k=Math.min(Math.abs(w),Math.abs(h))*.28,sx=Math.sign(w)*k,sy=Math.sign(h)*k;c.beginPath();c.moveTo(x,y);c.lineTo(x+w-sx,y);c.lineTo(x+w,y+sy);c.lineTo(x+w,y+h);c.lineTo(x+sx,y+h);c.lineTo(x,y+h-sy);c.closePath();c.fill();return}
  if(r>1&&c.roundRect){c.beginPath();c.roundRect(x,y,w,h,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));c.fill()}else c.fillRect(x,y,w,h)}
 function path(c,pts,col,lw,close,fill){
+ if(ST==='comic'&&pts.length>1){const tr=()=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));if(close)c.closePath()};c.lineJoin='miter';c.lineCap='butt';if(fill){tr();c.fillStyle=fill;c.fill()}c.strokeStyle=PEN.ink;c.lineWidth=(col?lw:0)+3.2;tr();c.stroke();if(col){c.strokeStyle=col;c.lineWidth=lw;tr();c.stroke()}return}
+ if(ST==='minimal')lw=Math.max(.75,lw*.45);
  if((ST==='anime'||ST==='ink')&&!RIS&&pts.length>1){const tr=()=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));if(close)c.closePath()};c.lineJoin=c.lineCap='round';
   if(ST==='anime'){if(fill){tr();c.fillStyle=fill;c.fill()}c.strokeStyle=PEN.ink;c.lineWidth=(col?lw:0)+2.6;tr();c.stroke();if(col){c.strokeStyle=col;c.lineWidth=lw;tr();c.stroke()}return}
   // Sumi ink: the brush swells in the middle of a stroke and lifts at both ends
@@ -154,9 +177,16 @@ function arc(c,x,y,r,a,b,col,lw){if(ST==='riso'){lw=Math.max(lw,2.6);overprint(c
  if(ST==='wash'){const g=c.globalAlpha,q=still(x+r,y);c.lineCap='round';for(const[k,al]of[[2.2,.18],[1.3,.32],[.7,.7]]){c.globalAlpha=g*al;c.lineWidth=lw*k;c.beginPath();c.arc(x+(q()-.5)*2,y+(q()-.5)*2,Math.max(0,r),a,b);c.stroke()}c.globalAlpha=g;return}
  if(ST==='anime'){c.lineCap='round';c.strokeStyle=PEN.ink;c.lineWidth=lw+2.6;c.beginPath();c.arc(x,y,Math.max(0,r),a,b);c.stroke();c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.arc(x,y,Math.max(0,r),a,b);c.stroke();return}
  if(ST==='luxury')c.lineWidth=Math.max(.8,lw*.55);
+ if(ST==='minimal')c.lineWidth=Math.max(.75,lw*.45);
+ if(ST==='comic'){c.strokeStyle=PEN.ink;c.lineWidth=lw+3.2;c.beginPath();c.arc(x,y,Math.max(0,r),a,b);c.stroke();c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.arc(x,y,Math.max(0,r),a,b);c.stroke();return}
+ if(ST==='nature'&&r>14&&Math.abs(b-a)>.3){c.lineCap='round';c.beginPath();c.arc(x,y,r,a,b);c.stroke();const n=Math.floor(Math.abs(b-a)*r/34);c.fillStyle=col;for(let i=1;i<=n;i++){const t=a+(b-a)*i/(n+1),px=x+Math.cos(t)*r,py=y+Math.sin(t)*r,o=t+(i%2?.9:-.9)+Math.PI/2,L=Math.min(9,lw*3+3);c.save();c.translate(px,py);c.rotate(o);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(L*.5,-L*.45,L,0);c.quadraticCurveTo(L*.5,L*.45,0,0);c.fill();c.restore()}return}
  if(ST==='ink'){const n=Math.min(48,Math.max(6,Math.round(Math.abs(b-a)*r/8)));c.lineCap='round';for(let i=0;i<n;i++){c.lineWidth=Math.max(.6,lw*(.35+1.4*Math.sin(Math.PI*(i+.5)/n)));c.beginPath();c.arc(x,y,Math.max(0,r),a+(b-a)*i/n,a+(b-a)*(i+1)/n+.01);c.stroke()}return}
  if(ST==='cutout'&&lw>2){c.save();c.globalAlpha*=.28;c.strokeStyle='#140c00';c.beginPath();c.arc(x+3,y+3.5,Math.max(0,r),a,b);c.stroke();c.restore()}if(ST==='sketch'){for(let k=0;k<2;k++){const q=hash(r,k);c.beginPath();c.ellipse(x+(q()-.5)*4,y+(q()-.5)*4,Math.max(1,r+(q()-.5)*4),r,q()*.1,a,b);c.lineWidth=Math.min(lw,5);c.stroke()}return}c.beginPath();c.arc(x,y,Math.max(0,r),a,b);c.stroke()}
 function dot(c,x,y,r,col){overprint(c,col,o=>dot(c,x,y,r,o));
+ if(ST==='comic'&&r>2){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.strokeStyle=PEN.ink;c.lineWidth=Math.min(2.6,r*.45);c.stroke();return}
+ if(ST==='minimal'){c.fillStyle=col;c.beginPath();c.arc(x,y,Math.max(1,r*.55),0,TAU);c.fill();return}
+ if(ST==='nature'&&r>3){c.fillStyle=col;for(let i=0;i<5;i++){const a=i/5*TAU-Math.PI/2;c.beginPath();c.ellipse(x+Math.cos(a)*r*.55,y+Math.sin(a)*r*.55,r*.5,r*.32,a,0,TAU);c.fill()}c.fillStyle=PEN.c;c.beginPath();c.arc(x,y,r*.3,0,TAU);c.fill();return}
+ if(ST==='haunted'&&r>7){c.fillStyle=col;c.beginPath();c.ellipse(x,y,r*1.08,r*.94,0,0,TAU);c.fill();c.fillStyle=PEN.bg;const e=r*.28;for(const s of[-1,1]){c.beginPath();c.moveTo(x+s*r*.42,y-r*.32);c.lineTo(x+s*r*.42+e*.8,y-r*.02);c.lineTo(x+s*r*.42-e*.8,y-r*.02);c.closePath();c.fill()}c.beginPath();c.moveTo(x-r*.5,y+r*.22);c.lineTo(x-r*.25,y+r*.36);c.lineTo(x,y+r*.24);c.lineTo(x+r*.25,y+r*.36);c.lineTo(x+r*.5,y+r*.22);c.lineTo(x,y+r*.55);c.closePath();c.fill();return}
  if(ST==='anime'&&r>2){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.strokeStyle=PEN.ink;c.lineWidth=Math.min(2,r*.4);c.stroke();c.fillStyle='#ffffff';c.beginPath();c.arc(x-r*.35,y-r*.35,r*.25,0,TAU);c.fill();return}
  if(ST==='racing'&&r>2){c.fillStyle=col;c.save();c.globalAlpha*=.3;c.fillRect(x-r*3.4,y-r*.3,r*2.4,r*.6);c.restore();c.beginPath();c.ellipse(x,y,r*1.25,r*.85,0,0,TAU);c.fill();return}
  if(ST==='luxury'&&r>2){c.fillStyle=col;c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r*.7,y);c.lineTo(x,y+r);c.lineTo(x-r*.7,y);c.closePath();c.fill();return}
@@ -316,9 +346,26 @@ function finish(cv,c,st,P,A,m,pic,opaque,power){const w=cv.width,h=cv.height,r=r
  else if(st==='ink'&&opaque){if(pic){const p=hex(P.bg),k=hex(P.ink);inks(cv,c,3,(g,i,x,y,W,o)=>{const v=g[i],a=v<.3?1:v<.55?.6-(v-.3)*.8+.1*grain(x,y,9):v<.75?.14*grain(y,x,3):0;for(let q=0;q<3;q++)o[q]=p[q]+(k[q]-p[q])*a})}
   // the artist's red seal
   if(pic||m.type==='title'){const s=Math.max(14,Math.min(w,h)*.09),X=w-s*1.5,Y=h-s*1.5;c.fillStyle=P.c;c.globalAlpha=.9;c.fillRect(X,Y,s,s);c.strokeStyle=P.bg;c.lineWidth=Math.max(1.5,s*.08);c.beginPath();c.moveTo(X+s*.3,Y+s*.2);c.lineTo(X+s*.3,Y+s*.8);c.moveTo(X+s*.55,Y+s*.2);c.lineTo(X+s*.75,Y+s*.5);c.lineTo(X+s*.55,Y+s*.8);c.stroke();c.globalAlpha=1}}
+ else if(st==='comic'&&opaque){if(pic){const b=small(cv,3),x=b.getContext('2d',{willReadFrequently:true}),d=x.getImageData(0,0,b.width,b.height),o=d.data,W=b.width,ks=[P.ink,P.a,P.b,P.c,P.panel].map(hex),L=new Float32Array(o.length/4);for(let i=0;i<L.length;i++)L[i]=o[i*4]*.3+o[i*4+1]*.59+o[i*4+2]*.11;
+   // flat process colours: nearest of ink, red, blue, yellow, paper; outlines where the tone jumps
+   for(let i=0;i<L.length;i++){const e=Math.abs(L[i]-(L[i+1]??L[i]))+Math.abs(L[i]-(L[i+W]??L[i]));let best=ks[0];if(e<46){let bd=1e9;for(const k of ks){const dd=(k[0]-o[i*4])**2*1.2+(k[1]-o[i*4+1])**2*1.5+(k[2]-o[i*4+2])**2;if(dd<bd){bd=dd;best=k}}}o[i*4]=best[0];o[i*4+1]=best[1];o[i*4+2]=best[2]}
+   x.putImageData(d,0,0);c.imageSmoothingEnabled=false;c.drawImage(b,0,0,w,h);c.imageSmoothingEnabled=true}
+  // a jagged burst with a sound word on the big hits
+  if(A.on>.45&&(pic||m.type==='title'||m.type==='words')){const q=rng(A.ci*71+(m.id||1)*3),X=w*(.25+q()*.5),Y=h*(.25+q()*.4),R=Math.min(w,h)*(.18+A.on*.12),n=14,pts=[];for(let i=0;i<n*2;i++){const a=i/(n*2)*TAU,rr=i%2?R*.62:R*(1+q()*.15);pts.push([X+Math.cos(a)*rr*1.3,Y+Math.sin(a)*rr])}
+   c.fillStyle=P.c;c.strokeStyle=P.ink;c.lineWidth=3;c.beginPath();pts.forEach(([a,b2],i)=>i?c.lineTo(a,b2):c.moveTo(a,b2));c.closePath();c.fill();c.stroke();const wd=['POW!','BAM!','ZAP!','WHAM!','BOOM!'][Math.floor(q()*5)];c.save();c.translate(X,Y);c.rotate(-.12);c.font=`400 ${R*.62}px "Bangers"${FB}`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=4;c.strokeStyle=P.ink;c.strokeText(wd,0,0);c.fillStyle=P.a;c.fillText(wd,0,0);c.restore()}}
+ else if(st==='minimal'&&pic&&opaque){const p=hex(P.panel),k=hex(P.ink);inks(cv,c,2,(g,i,x,y,W,o)=>{const v=clamp((g[i]-.5)*1.25+.55);for(let q=0;q<3;q++)o[q]=k[q]+(p[q]-k[q])*v})}
+ else if(st==='nature'&&opaque){if(pic){const sh=hex('#24321f'),hi=hex('#f5f0d6'),mid=hex(P.a);inks(cv,c,2,(g,i,x,y,W,o)=>{const v=g[i];for(let q=0;q<3;q++)o[q]=v<.5?sh[q]+(mid[q]-sh[q])*v*2:mid[q]+(hi[q]-mid[q])*(v-.5)*2})}
+  // a couple of leaves curling in from the corners
+  const q=still(w,h*3),L=Math.min(w,h)*.16;c.fillStyle=P.a;c.globalAlpha=.85;for(const[X,Y,rt]of[[0,h,-.7+q()*.3],[w,0,2.4+q()*.3]]){for(let i=0;i<3;i++){c.save();c.translate(X,Y);c.rotate(rt+i*.38);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(L*.5,-L*.3,L*(1-i*.15),0);c.quadraticCurveTo(L*.5,L*.3,0,0);c.fill();c.restore()}}c.globalAlpha=1}
+ else if(st==='haunted'&&opaque){if(pic){const p=hex(P.bg),v1=hex(P.c),v2=hex(P.a);inks(cv,c,2,(g,i,x,y,W,o)=>{const v=g[i];for(let q=0;q<3;q++)o[q]=v<.45?p[q]+(v1[q]-p[q])*v/.45:v1[q]+(v2[q]-v1[q])*(v-.45)/.55});
+   // bats crossing the moon
+   for(let i=0;i<4;i++){const q=rng(i*91),sp=.04+q()*.05,ph=(A.t*sp+q())%1,X=w*(1.1-ph*1.2),Y=h*(.15+q()*.35)+Math.sin(A.t*3+i)*h*.03,s=Math.min(w,h)*(.03+q()*.02),f=Math.sin(A.t*14+i*2)*.6;c.fillStyle='#0a0612';c.beginPath();c.moveTo(X,Y);c.quadraticCurveTo(X-s,Y-s*(1+f),X-s*2,Y-s*.2*f);c.quadraticCurveTo(X-s,Y+s*.2,X,Y+s*.3);c.quadraticCurveTo(X+s,Y+s*.2,X+s*2,Y-s*.2*f);c.quadraticCurveTo(X+s,Y-s*(1+f),X,Y);c.fill()}}
+  // fog drifting low and a glow from below
+  c.globalCompositeOperation='source-atop';for(let i=0;i<3;i++){const X=((A.t*(12+i*7)+i*w*.4)%(w*1.6))-w*.3,Y=h*(.72+i*.09),R=w*.45,g=c.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,'rgba(210,190,255,.16)');g.addColorStop(1,'rgba(210,190,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)}
+  const g=c.createLinearGradient(0,h,0,h*.55);g.addColorStop(0,rgba(P.a,.22));g.addColorStop(1,rgba(P.a,0));c.fillStyle=g;c.fillRect(0,0,w,h);c.globalCompositeOperation='source-over'}
  else if(st==='cutout'&&pic&&opaque){const b=small(cv,3),x=b.getContext('2d'),d=x.getImageData(0,0,b.width,b.height),o=d.data,k=[P.bg,P.ink,P.a,P.b,P.c].filter((v,i,a)=>a.indexOf(v)===i).sort((p,q)=>lum(p)-lum(q)).map(hex);for(let i=0;i<o.length;i+=4){const v=clamp((o[i]*.3+o[i+1]*.59+o[i+2]*.11)/255*1.15)*(k.length-.01)|0,q=k[Math.min(v,k.length-1)];o[i]=q[0];o[i+1]=q[1];o[i+2]=q[2]}x.putImageData(d,0,0);c.drawImage(b,0,0,w,h)}}
 
-function drawPart(m,w,h,P0,gst,A,power,key){const K=PARTS[m.type],st=m.style||gst,back=m.back||(K.clear?'clear':'panel');let P=stylePal(P0,st);const cv=buf(key,w,h),c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,w,h);ST=st;boil=Math.floor(A.t*5);INKS=st==='riso'?[P.a,P.b]:null;PEN={ink:P.ink,bg:P.bg};const fx=STYLES[st].fx;
+function drawPart(m,w,h,P0,gst,A,power,key){const K=PARTS[m.type],st=m.style||gst,back=m.back||(K.clear?'clear':'panel');let P=stylePal(P0,st);const cv=buf(key,w,h),c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,w,h);ST=st;boil=Math.floor(A.t*5);INKS=st==='riso'?[P.a,P.b]:null;PEN={ink:P.ink,bg:P.bg,c:P.c};const fx=STYLES[st].fx;
  const pic=m.type==='picture',opaque=pic||back!=='clear';if(back==='solid'&&!pic&&(st==='neon'||st==='cyber'))P={...P,panel:mix(P[m.col||'a'],'#000000',st==='cyber'?.8:.74)};else if(back==='solid'&&!pic){const k=P[m.col||'a'];P={...P,panel:k,line:mix(k,P.bg,.35),a:readable(k,P.bg),b:readable(k,P.ink),c:contrast(P.c,k)<1.6?P.bg:P.c,ink:readable(k,P.ink),bg:P.bg}}
  if(opaque&&!pic){c.fillStyle=P.panel;c.fillRect(0,0,w,h);panelTex(c,st,P,w,h)}c.lineCap=st==='neon'||st==='sketch'?'round':'butt';c.textBaseline='alphabetic';
  let col=back==='solid'?P.a:P[m.col||(['words','title','clock'].includes(m.type)?'ink':'a')];const pad=!opaque||K.bare||['roll','keys','heat'].includes(m.type)?0:Math.min(w,h)*(fx?.pad??.05);
@@ -334,11 +381,14 @@ function panelTex(c,st,P,w,h){
  if(st==='racing'){if(!WEAVE){const t=mk(12,12),x=t.getContext('2d');x.fillStyle='#ffffff0c';x.fillRect(0,0,6,6);x.fillRect(6,6,6,6);x.fillStyle='#00000055';x.fillRect(0,4,6,2);x.fillRect(6,10,6,2);WEAVE=t}c.fillStyle=c.createPattern(WEAVE,'repeat');c.fillRect(0,0,w,h)}
  else if(st==='anime'){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,mix(P.panel,P.b,.14));g.addColorStop(1,P.panel);c.fillStyle=g;c.fillRect(0,0,w,h)}
  else if(st==='ink'){const q=still(w,h);c.strokeStyle='#0000000e';c.lineWidth=1;c.beginPath();for(let i=0,n=w*h/2500;i<n;i++){const x=q()*w,y=q()*h,a=q()*TAU,L=6+q()*14;c.moveTo(x,y);c.lineTo(x+Math.cos(a)*L,y+Math.sin(a)*L)}c.stroke()}
+ else if(st==='nature'){const q=still(h,w);c.strokeStyle='#4f7a3a12';c.lineWidth=1.2;c.beginPath();for(let i=0,n=w*h/4000;i<n;i++){const x=q()*w,y=q()*h,L=8+q()*16,a=q()*TAU;c.moveTo(x,y);c.quadraticCurveTo(x+Math.cos(a+.6)*L*.6,y+Math.sin(a+.6)*L*.6,x+Math.cos(a)*L,y+Math.sin(a)*L)}c.stroke()}
+ else if(st==='haunted'){const g=c.createRadialGradient(w/2,h/2,Math.min(w,h)*.2,w/2,h/2,Math.hypot(w,h)*.6);g.addColorStop(0,'#00000000');g.addColorStop(1,'#00000070');c.fillStyle=g;c.fillRect(0,0,w,h)}
  else if(st==='luxury'){const g=c.createRadialGradient(w/2,h*.4,0,w/2,h*.4,Math.hypot(w,h)*.6);g.addColorStop(0,'#ffffff08');g.addColorStop(1,'#00000038');c.fillStyle=g;c.fillRect(0,0,w,h)}}
 // depth after drawing: a reflection that sweeps across glossy styles, then rounded corners
 function depth(c,st,fx,P,A,w,h){if(fx.sheen){const t=(A.t*.12)%1.8-.4,g=c.createLinearGradient(w*(t-.35),0,w*(t+.15),h);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,`rgba(255,255,255,${fx.sheen*.3})`);g.addColorStop(1,'rgba(255,255,255,0)');c.globalCompositeOperation='source-atop';c.fillStyle=g;c.fillRect(0,0,w,h);
   const g2=c.createLinearGradient(0,0,0,h*.45);g2.addColorStop(0,`rgba(255,255,255,${fx.sheen*.22})`);g2.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g2;c.fillRect(0,0,w,h*.45);c.globalCompositeOperation='source-over'}
  if(fx.r&&c.roundRect){c.globalCompositeOperation='destination-in';c.fillStyle='#000';c.beginPath();c.roundRect(0,0,w,h,fx.r);c.fill();c.globalCompositeOperation='source-over'}
+ if(st==='comic'){c.strokeStyle=P.ink;c.lineWidth=6;c.strokeRect(3,3,w-6,h-6)}
  if(st==='anime'){c.strokeStyle=P.ink;c.lineWidth=3;c.beginPath();if(c.roundRect)c.roundRect(1.5,1.5,w-3,h-3,fx.r);else c.rect(1.5,1.5,w-3,h-3);c.stroke()}}
 // put a drawn part on the sheet, with the style's shadow under it
 const rgba=(k,a)=>{const q=hex(k);return`rgba(${q[0]},${q[1]},${q[2]},${a})`};

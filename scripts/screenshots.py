@@ -19,7 +19,8 @@ STYLES = [("print", "Ice", "Poster", 110), ("glitch", "Arcade", "Poster", 290), 
           ("neon", "Midnight", "Turntable", 560), ("sketch", "Butter", "Control desk", 205), ("blueprint", "Lagoon", "Poster", 740), ("cutout", "Tangerine", "Control desk", 830),
           ("cyber", "Cyberpunk", "Turntable", 620), ("riso", "Bubblegum", "Sound garden", 300), ("swiss", "Ice", "Poster", 420),
           ("wash", "Lagoon", "Night city", 520), ("lino", "Tangerine", "Big type", 650),
-          ("anime", "Bubblegum", "Poster", 330), ("racing", "Midnight", "Control desk", 480), ("luxury", "Midnight", "Poster", 560), ("ink", "Butter", "Side by side", 700)]
+          ("anime", "Bubblegum", "Poster", 330), ("racing", "Midnight", "Control desk", 480), ("luxury", "Midnight", "Poster", 560), ("ink", "Butter", "Side by side", 700),
+          ("comic", "Butter", "Poster", 400), ("minimal", "Ice", "Control desk", 300), ("nature", "Lagoon", "Sound garden", 450), ("haunted", "Midnight", "Poster", 520)]
 WALL = {"shape": "1920x1080", "pal": "Grape soda", "colors": ["#2b1a5e", "#f6edff", "#b48cff", "#ff8ad8", "#c8ff5a"], "style": "neon", "back": "plain",
         "title": "SUNDAY", "words": "one more song", "power": .5, "gap": 12, "mods": [
             {"type": "picture", "x": 0, "y": 0, "w": 30, "h": 24, "pic": 4, "style": "glitch"}, {"type": "ridge", "x": 30, "y": 0, "w": 34, "h": 18},
@@ -67,7 +68,7 @@ def main():
                 seek(page, at)
                 shots.append(page.evaluate("""() => {const c = document.createElement('canvas'); c.width = 320; c.height = 569;
                     c.getContext('2d').drawImage(document.getElementById('view'), 0, 0, 320, 569); return c.toDataURL('image/png')}"""))
-            sheet = b.new_page(viewport={"width": 1664, "height": 2324})
+            sheet = b.new_page(viewport={"width": 1664, "height": 2909})
             sheet.set_content('<body style="margin:0;display:flex;flex-wrap:wrap;gap:16px;width:1664px;background:#fff">' + "".join(f'<img src="{s}" style="display:block">' for s in shots))
             sheet.wait_for_timeout(300)
             sheet.screenshot(path=f"{OUT}/styles.jpg", type="jpeg", quality=88)
