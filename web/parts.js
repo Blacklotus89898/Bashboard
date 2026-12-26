@@ -60,19 +60,31 @@ const readable=(bg,ink)=>contrast(bg,ink)>=4.5?ink:lum(bg)>.18?'#101010':'#fffff
 const palette=([bg,ink,a,b,c])=>({bg,ink,a,b,c,panel:mix(bg,a,.13),line:mix(bg,ink,.22)});
 const FB=',"Noto Sans KR","Noto Sans JP",sans-serif';
 const STYLES={
- print:{name:'Clean print',font:'"Instrument Sans"',wt:700,small:'"DM Mono"'},
- glitch:{name:'Glitch',font:'"Space Mono"',wt:700,small:'"Space Mono"'},
- pixel:{name:'Pixel',font:'"Pixelify Sans"',wt:600,small:'"Pixelify Sans"',min:24},
- halftone:{name:'Halftone',font:'"Anton"',wt:400,small:'"Instrument Sans"'},
- neon:{name:'Neon',font:'"Tilt Neon"',wt:400,small:'"Tilt Neon"'},
- sketch:{name:'Sketchbook',font:'"Caveat Brush"',wt:400,small:'"Caveat Brush"',min:22},
- blueprint:{name:'Blueprint',font:'"DM Mono"',wt:500,small:'"DM Mono"'},
- cutout:{name:'Paper cut-out',font:'"Dela Gothic One"',wt:400,small:'"Instrument Sans"'},
- cyber:{name:'Cyberpunk',font:'"Anton"',wt:400,small:'"Space Mono"'}};
+ print:{name:'Clean print',hint:'Flat offset print, clean edges',font:'"Instrument Sans"',wt:700,small:'"DM Mono"'},
+ glitch:{name:'Glitch',hint:'Datamosh and torn scanlines',font:'"Space Mono"',wt:700,small:'"Space Mono"'},
+ pixel:{name:'Pixel',hint:'Chunky 8-bit pixels',font:'"Pixelify Sans"',wt:600,small:'"Pixelify Sans"',min:24},
+ halftone:{name:'Halftone',hint:'Comic dots on a two-ink press',font:'"Anton"',wt:400,small:'"Instrument Sans"'},
+ neon:{name:'Neon',hint:'Glowing tubes on a dark wall',font:'"Tilt Neon"',wt:400,small:'"Tilt Neon"'},
+ sketch:{name:'Sketchbook',hint:'Pencil hatching, wobbly lines',font:'"Caveat Brush"',wt:400,small:'"Caveat Brush"',min:22},
+ blueprint:{name:'Blueprint',hint:'Technical drawing on blue',font:'"DM Mono"',wt:500,small:'"DM Mono"'},
+ cutout:{name:'Paper cut-out',hint:'Layered coloured paper',font:'"Dela Gothic One"',wt:400,small:'"Instrument Sans"'},
+ cyber:{name:'Cyberpunk',hint:'HUD, bloom and RGB split',font:'"Anton"',wt:400,small:'"Space Mono"'},
+ riso:{name:'Risograph',hint:'Two drum inks, off register',font:'"Dela Gothic One"',wt:400,small:'"DM Mono"'},
+ swiss:{name:'Swiss grid',hint:'Grid, black, white and one red',font:'"Instrument Sans"',wt:700,small:'"Instrument Sans"'},
+ wash:{name:'Watercolour',hint:'Pigment blooms on warm paper',font:'"Instrument Sans"',wt:400,small:'"Instrument Sans"'},
+ lino:{name:'Linocut',hint:'Carved block, black and one ink',font:'"Anton"',wt:400,small:'"Space Mono"'}};
 function stylePal(P,s){const lt=lum(P.bg)>lum(P.ink)?P.bg:P.ink,dk=lt===P.bg?P.ink:P.bg;
  if(s==='neon'){const bg=mix(dk,'#000000',.6),up=c=>lum(c)<.3?mix(c,'#ffffff',.42):c;return{bg,ink:mix(lt,'#ffffff',.5),a:up(P.a),b:'#ffffff',c:up(P.c),panel:mix(bg,P.a,.09),line:mix(bg,P.a,.35)}}
  if(s==='cyber'){const bg=mix(mix(dk,'#000000',.55),'#1a0033',.35),up=c=>lum(c)<.25?mix(c,'#ffffff',.45):c,a=up(P.a),b=up(P.b===dk||contrast(P.b,bg)<3?P.c:P.b);return{bg,ink:mix(lt,'#ffffff',.6),a,b,c:up(P.c),panel:mix(bg,a,.1),line:mix(bg,a,.55)}}
  if(s==='blueprint'){let bg=mix(P.a,dk,.5);if(contrast(bg,lt)<4)bg=mix(bg,'#000000',.4);return{bg,ink:lt,a:mix(lt,bg,.3),b:lt,c:contrast(P.c,bg)<2?lt:P.c,panel:bg,line:mix(bg,lt,.28)}}
+ // Risograph: two fluorescent drum inks on cream stock; the scheme only nudges them.
+ if(s==='riso'){const bg=mix(lt,'#f3ecdc',.65),a=mix(P.a,'#ff3d8b',.7),b=mix(P.b,'#2456d6',.7);return{bg,ink:mix(b,'#101c55',.55),a,b,c:a,panel:bg,line:b}}
+ // Swiss / International Typographic Style: white, black, one red. Nothing else.
+ if(s==='swiss')return{bg:'#f4f2ee',ink:'#111111',a:'#e2231a',b:'#111111',c:'#e2231a',panel:'#f4f2ee',line:'#111111'};
+ // Watercolour: pigment thinned on warm paper.
+ if(s==='wash'){const bg=mix(lt,'#fbf6ec',.7),ink=mix(dk,'#3b3a4c',.45),soft=c=>mix(c,bg,.22);return{bg,ink,a:soft(P.a),b:soft(P.b),c:soft(P.c),panel:bg,line:mix(bg,ink,.18)}}
+ // Linocut: black ink and one deep accent on oatmeal paper.
+ if(s==='lino'){const bg=mix(lt,'#ece2cc',.75),ink='#1a1613',a=contrast(P.a,bg)<3?mix(P.a,'#000000',.45):P.a;return{bg,ink,a,b:ink,c:a,panel:bg,line:ink}}
  return P}
 
 /* ---------- pen: every part draws with these, so a style changes all of them ---------- */
@@ -165,6 +177,12 @@ const PARTS={
 const bufs={};function buf(k,w,h){w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h));const c=bufs[k]||(bufs[k]=mk(w,h));if(c.width!==w||c.height!==h){c.width=w;c.height=h}return c}
 function small(cv,s){const b=buf('small',cv.width/s,cv.height/s),x=b.getContext('2d',{willReadFrequently:true});x.clearRect(0,0,b.width,b.height);x.drawImage(cv,0,0,b.width,b.height);return b}
 const lumMap=(b,f)=>{const d=b.getContext('2d',{willReadFrequently:true}).getImageData(0,0,b.width,b.height).data;for(let j=0,i=0;j<b.height;j++)for(let k=0;k<b.width;k++,i+=4)f(k,j,(d[i]*.3+d[i+1]*.59+d[i+2]*.11)/255)};
+// Re-ink a drawn part pixel by pixel from its lightness: f(g,i,x,y,W,out) fills out with RGB.
+const grain=(x,y,k)=>(((x*73856093)^(y*19349663)^(k*83492791))>>>0)%1024/1023,OUT=[0,0,0];
+function inks(cv,c,s,f){const b=small(cv,s),x=b.getContext('2d',{willReadFrequently:true}),d=x.getImageData(0,0,b.width,b.height),o=d.data,W=b.width,g=new Float32Array(o.length/4);
+ for(let i=0;i<g.length;i++)g[i]=(o[i*4]*.3+o[i*4+1]*.59+o[i*4+2]*.11)/255;
+ for(let i=0;i<g.length;i++){f(g,i,i%W,i/W|0,W,OUT);o[i*4]=OUT[0];o[i*4+1]=OUT[1];o[i*4+2]=OUT[2];o[i*4+3]=255}
+ x.putImageData(d,0,0);c.imageSmoothingEnabled=s>2;c.drawImage(b,0,0,cv.width,cv.height);c.imageSmoothingEnabled=true}
 function finish(cv,c,st,P,A,m,pic,opaque,power){const w=cv.width,h=cv.height,r=rng(Math.floor(A.t*11)*31+(m.id||1)*7);
  if(st==='pixel'){const b=small(cv,pic?9:5);c.clearRect(0,0,w,h);c.imageSmoothingEnabled=false;c.drawImage(b,0,0,w,h);c.imageSmoothingEnabled=true}
  else if(st==='glitch'){const amt=power*(.2+A.on*1.1+Math.exp(-A.since*3.2));
@@ -184,6 +202,20 @@ function finish(cv,c,st,P,A,m,pic,opaque,power){const w=cv.width,h=cv.height,r=r
   if(opaque){const L=Math.min(w,h)*.12,o=6;c.strokeStyle=P.c;c.lineWidth=3;c.beginPath();for(const[X,Y,sx,sy]of[[o,o,1,1],[w-o,o,-1,1],[o,h-o,1,-1],[w-o,h-o,-1,-1]]){c.moveTo(X,Y+sy*L);c.lineTo(X,Y);c.lineTo(X+sx*L,Y)}c.stroke()}}
  else if(st==='blueprint'){if(pic&&opaque){const b=small(cv,3),x=b.getContext('2d'),d=x.getImageData(0,0,b.width,b.height),p=hex(P.bg),q=hex(P.ink),o=d.data,W=b.width*4;const g=new Uint8Array(o.length/4);for(let i=0;i<g.length;i++)g[i]=o[i*4]*.3+o[i*4+1]*.59+o[i*4+2]*.11;for(let i=0;i<g.length;i++){const e=clamp((Math.abs(g[i]-(g[i+1]||0))+Math.abs(g[i]-(g[i+b.width]||0)))/70),v=clamp(g[i]/255*.3+e);for(let k=0;k<3;k++)o[i*4+k]=p[k]+(q[k]-p[k])*v}x.putImageData(d,0,0);c.drawImage(b,0,0,w,h)}
   if(opaque){c.strokeStyle=P.ink;c.globalAlpha=.13;c.lineWidth=1;c.beginPath();for(let x=30;x<w;x+=30){c.moveTo(x,0);c.lineTo(x,h)}for(let y=30;y<h;y+=30){c.moveTo(0,y);c.lineTo(w,y)}c.stroke();c.globalAlpha=1}}
+ else if(st==='riso'&&opaque){const p=hex(P.bg),a=hex(P.a),b=hex(P.b),k=(m.id||1)*13;
+  // pink drum takes every tone, blue only the darks, printed 2px off register; grain where the ink starves
+  inks(cv,c,2,(g,i,x,y,W,o)=>{const d=1-g[i],j=i-2*W-2,dB=1-(j>=0?g[j]:g[i]),n=grain(x,y,k),cA=clamp(d*1.35-.04)*(.6+.7*n),cB=clamp((dB-.36)*2)*(.6+.7*grain(y,x,k+1));for(let q=0;q<3;q++)o[q]=p[q]*(1-cA*(1-a[q]/255))*(1-cB*(1-b[q]/255))})}
+ else if(st==='swiss'&&opaque){if(pic){const p=hex(P.bg),k=hex(P.ink),r2=hex(P.a);inks(cv,c,2,(g,i,x,y,W,o)=>{const v=g[i],q=v<.33?k:v<.52?r2:p;o[0]=q[0];o[1]=q[1];o[2]=q[2]})}
+  // the heavy rule a Swiss layout hangs from, and a flush-left red index mark
+  c.fillStyle=P.ink;c.fillRect(0,0,w,Math.max(6,h*.035));c.fillStyle=P.a;c.fillRect(0,Math.max(6,h*.035),Math.max(10,w*.06),Math.max(10,w*.06))}
+ else if(st==='wash'&&opaque){const q=rng((m.id||1)*977),mn=Math.min(w,h);
+  // pigment bleeds past its edges, then dries in rings (static per part, like real paper)
+  const b=small(cv,7);c.globalCompositeOperation='multiply';c.globalAlpha=.68;c.drawImage(b,-6,4,w+12,h+8);c.globalAlpha=1;
+  for(let i=0;i<7;i++){const X=q()*w,Y=q()*h,R=(.18+q()*.4)*mn,gr=c.createRadialGradient(X,Y,R*.1,X,Y,R),col=[P.a,P.b,P.c][i%3];gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.82,col);gr.addColorStop(1,'rgba(0,0,0,0)');c.globalAlpha=.26;c.fillStyle=gr;c.fillRect(0,0,w,h)}
+  c.globalAlpha=1;c.globalCompositeOperation='source-over';if(pic){const s2=small(cv,5);c.globalAlpha=.6;c.drawImage(s2,0,0,w,h);c.globalAlpha=1}}
+ else if(st==='lino'&&opaque){const p=hex(P.bg),k=hex(P.ink),a=hex(P.a);
+  // three cuts: solid black, an accent band carved into wavy gouge lines, bare paper
+  inks(cv,c,2,(g,i,x,y,W,o)=>{const t=g[i]+.07*Math.sin(x*.21+y*.05),q=t<.36?k:t<.64?(Math.sin(y*1.35+Math.sin(x*.06)*2.4)>.15?a:p):(grain(x,y,5)<.015?k:p);o[0]=q[0];o[1]=q[1];o[2]=q[2]})}
  else if(st==='cutout'&&pic&&opaque){const b=small(cv,3),x=b.getContext('2d'),d=x.getImageData(0,0,b.width,b.height),o=d.data,k=[P.bg,P.ink,P.a,P.b,P.c].filter((v,i,a)=>a.indexOf(v)===i).sort((p,q)=>lum(p)-lum(q)).map(hex);for(let i=0;i<o.length;i+=4){const v=clamp((o[i]*.3+o[i+1]*.59+o[i+2]*.11)/255*1.15)*(k.length-.01)|0,q=k[Math.min(v,k.length-1)];o[i]=q[0];o[i+1]=q[1];o[i+2]=q[2]}x.putImageData(d,0,0);c.drawImage(b,0,0,w,h)}}
 
 function drawPart(m,w,h,P0,gst,A,power,key){const K=PARTS[m.type],st=m.style||gst,back=m.back||(K.clear?'clear':'panel');let P=stylePal(P0,st);const cv=buf(key,w,h),c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,w,h);ST=st;boil=Math.floor(A.t*5);
@@ -193,5 +225,5 @@ function drawPart(m,w,h,P0,gst,A,power,key){const K=PARTS[m.type],st=m.style||gs
  if(!pic&&back==='clear')HALO=contrast(col,P.bg)>2?P.bg:P.ink;c.save();c.translate(pad,pad);K.draw(c,cv.width-pad*2,cv.height-pad*2,P,A,m,col);c.restore();HALO='';c.globalAlpha=1;
  if(pic&&m.tint){c.globalCompositeOperation='color';c.fillStyle=P0.a;c.globalAlpha=.9;c.fillRect(0,0,w,h);c.globalAlpha=1;c.globalCompositeOperation='source-over'}
  finish(cv,c,st,P,A,m,pic,opaque,power);
- if(opaque){c.strokeStyle=st==='cutout'||st==='sketch'?P.ink:P.line;c.lineWidth=st==='cutout'?10:st==='sketch'?5:3;if(st==='sketch'){const L=c.lineWidth;path(c,[[4,4],[w-4,4],[w-4,h-4],[4,h-4]],P.ink,L*.6,1)}else if(!pic||st==='cutout'||st==='neon'||st==='cyber'){if(st==='cyber')c.strokeStyle=P.line;c.strokeRect(0,0,w,h)}}
+ if(opaque&&st!=='swiss'&&st!=='wash'){c.strokeStyle=st==='cutout'||st==='sketch'||st==='lino'?P.ink:P.line;c.lineWidth=st==='cutout'?10:st==='lino'?7:st==='sketch'?5:3;if(st==='sketch'){const L=c.lineWidth;path(c,[[4,4],[w-4,4],[w-4,h-4],[4,h-4]],P.ink,L*.6,1)}else if(!pic||st==='cutout'||st==='neon'||st==='cyber'||st==='lino'){if(st==='cyber')c.strokeStyle=P.line;c.strokeRect(0,0,w,h)}}
  return{cv,st,opaque,P}}

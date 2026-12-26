@@ -37,7 +37,7 @@ A demo piece shows straight away; press **Play** to hear it.
    its own sound and becomes the poster's picture. Add your own pictures too.
 2. **Parts:** tap one or drag it onto the poster. Drag to move, pull the corner to resize, overlap
    them as you like. There are 23, each with a few versions.
-3. **Look:** 9 art styles, 24 colour schemes plus 22 for seasons, holidays and events ("Match today" picks one by the date) or your own five colours. A part can have its own style.
+3. **Look:** 13 art styles (each tile names its design tradition, and the tab shows the current style and scheme), 24 colour schemes plus 22 for seasons, holidays and events ("Match today" picks one by the date) or your own five colours. A part can have its own style.
 4. **Mix it up** shuffles everything; Undo brings the last one back.
 5. **Save:** pick a shape (reel, post, square, wide) and record a video with sound.
 
