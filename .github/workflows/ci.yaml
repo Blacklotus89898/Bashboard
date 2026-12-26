@@ -21,3 +21,4 @@ jobs:
         run: |
           python3 -m venv /tmp/v && /tmp/v/bin/pip -q install playwright==1.56.0
           /tmp/v/bin/python tests/smoke.py
+          /tmp/v/bin/python tests/visual.py

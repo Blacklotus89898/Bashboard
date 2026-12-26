@@ -17,6 +17,7 @@ DATA_DIR=./data OPEN_EDIT=1 python3 bashboard/server.py   # http://localhost:808
 python3 -m unittest discover -s tests                     # server
 node --test tests/audio.test.mjs tests/themes.test.mjs   # MIDI, FFT, note finding, schemes
 python3 tests/smoke.py                                    # real browser (pip install playwright)
+python3 tests/visual.py                                   # every style against tests/visual.json (--update after an intended change)
 python3 scripts/screenshots.py                            # refresh docs/images after a visible change
 ```
 

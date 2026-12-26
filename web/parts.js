@@ -416,7 +416,7 @@ function finish(cv,c,st,P,A,m,pic,opaque,power){const w=cv.width,h=cv.height,r=r
 function pace(A,st){const fps=STYLES[st].fps;let t=A.t;if(fps)t=Math.floor(t*fps)/fps;
  // Glitch: now and then the picture freezes for a beat, like a stalled stream
  if(st==='glitch'){const k=Math.floor(A.t*2.5);if(rng(k*977+13)()<.22)t=k/2.5}
- if(t===A.t)return A;const f=clamp(Math.round(t*FPS),0,A.T.F-1);return{...A,t,f,since:A.since-(A.t-t),rms:A.T.rms[f]}}
+ if(t===A.t)return A;const f=clamp(Math.round(t*FPS),0,A.T.F-1);return{...A,t,f,since:A.since-(A.t-t),rms:A.T.rms[f],...A.beatAt?.(f,t)}} // beats step with the frames too
 function drawPart(m,w,h,P0,gst,A0,power,key){const K=PARTS[m.type],st=m.style||gst,A=pace(A0,st),back=m.back||(K.clear?'clear':'panel');let P=stylePal(P0,st);const cv=buf(key,w,h),c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,w,h);ST=st;boil=Math.floor(A.t*5);INKS=st==='riso'?[P.a,P.b]:null;PEN={ink:P.ink,bg:P.bg,c:P.c};const fx=STYLES[st].fx;
  const pic=m.type==='picture',opaque=pic||back!=='clear';if(back==='solid'&&!pic&&(st==='neon'||st==='cyber'))P={...P,panel:mix(P[m.col||'a'],'#000000',st==='cyber'?.8:.74)};else if(back==='solid'&&!pic){const k=P[m.col||'a'];P={...P,panel:k,line:mix(k,P.bg,.35),a:readable(k,P.bg),b:readable(k,P.ink),c:contrast(P.c,k)<1.6?P.bg:P.c,ink:readable(k,P.ink),bg:P.bg}}
  if(opaque&&!pic){c.fillStyle=P.panel;c.fillRect(0,0,w,h);panelTex(c,st,P,w,h)}c.lineCap=st==='neon'||st==='sketch'?'round':'butt';c.textBaseline='alphabetic';
