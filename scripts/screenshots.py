@@ -20,7 +20,8 @@ STYLES = [("print", "Ice", "Poster", 110), ("glitch", "Arcade", "Poster", 290), 
           ("cyber", "Cyberpunk", "Turntable", 620), ("riso", "Bubblegum", "Sound garden", 300), ("swiss", "Ice", "Poster", 420),
           ("wash", "Lagoon", "Night city", 520), ("lino", "Tangerine", "Big type", 650),
           ("anime", "Bubblegum", "Poster", 330), ("racing", "Midnight", "Control desk", 480), ("luxury", "Midnight", "Poster", 560), ("ink", "Butter", "Side by side", 700),
-          ("comic", "Butter", "Poster", 400), ("minimal", "Ice", "Control desk", 300), ("nature", "Lagoon", "Sound garden", 450), ("haunted", "Midnight", "Poster", 520)]
+          ("comic", "Butter", "Poster", 400), ("minimal", "Ice", "Control desk", 300), ("nature", "Lagoon", "Sound garden", 450), ("haunted", "Midnight", "Poster", 520),
+          ("scifi", "Ice", "Control desk", 360), ("dots", "Midnight", "Turntable", 450), ("classic", "Butter", "Poster", 600)]
 WALL = {"shape": "1920x1080", "pal": "Grape soda", "colors": ["#2b1a5e", "#f6edff", "#b48cff", "#ff8ad8", "#c8ff5a"], "style": "neon", "back": "plain",
         "title": "SUNDAY", "words": "one more song", "power": .5, "gap": 12, "mods": [
             {"type": "picture", "x": 0, "y": 0, "w": 30, "h": 24, "pic": 4, "style": "glitch"}, {"type": "ridge", "x": 30, "y": 0, "w": 34, "h": 18},

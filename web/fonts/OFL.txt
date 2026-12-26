@@ -10,6 +10,9 @@ Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrumen
 Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)
 Copyright 2021 The Mochiy Pop Project Authors (https://github.com/fontworks-fonts/Mochiy)
 Copyright (c) 2011-2012, Jovanny Lemonad (jovanny.ru), with Reserved Font Name "Russo"
+Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron)
+Copyright 2020 The DotGothic16 Project Authors (https://github.com/fontworks-fonts/DotGothic16)
+Copyright (c) 2010, Igino Marini (mail@iginomarini.com), IM Fell fonts
 Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)
 Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type)
 Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)

@@ -62,7 +62,7 @@ const FB=',"Noto Sans KR","Noto Sans JP",sans-serif';
 const STYLES={
  print:{name:'Clean print',hint:'Flat offset print, clean edges',font:'"Instrument Sans"',wt:700,small:'"DM Mono"'},
  glitch:{name:'Glitch',hint:'Datamosh and torn scanlines',font:'"Space Mono"',wt:700,small:'"Space Mono"'},
- pixel:{name:'Pixel',hint:'Chunky 8-bit pixels',font:'"Pixelify Sans"',wt:600,small:'"Pixelify Sans"',min:24},
+ pixel:{name:'Pixel art',hint:'Dithered 16-bit, game windows',font:'"Pixelify Sans"',wt:600,small:'"Pixelify Sans"',min:24,fx:{sh:'hard',pad:.06}},
  halftone:{name:'Halftone',hint:'Comic dots on a two-ink press',font:'"Anton"',wt:400,small:'"Instrument Sans"'},
  neon:{name:'Neon',hint:'Glowing tubes on a dark wall',font:'"Tilt Neon"',wt:400,small:'"Tilt Neon"'},
  sketch:{name:'Sketchbook',hint:'Pencil hatching, wobbly lines',font:'"Caveat Brush"',wt:400,small:'"Caveat Brush"',min:22},
@@ -80,6 +80,9 @@ const STYLES={
  minimal:{name:'Minimal',hint:'Hairlines, white space, one accent',font:'"Jost"',wt:300,small:'"Jost"',fx:{pad:.13}},
  nature:{name:'Botanical',hint:'Leaves, petals, vines on sage',font:'"Fraunces"',wt:600,small:'"Fraunces"',fx:{sh:'soft',r:22,pad:.08}},
  haunted:{name:'Haunted',hint:'Fog, drips, glow from below',font:'"Creepster"',wt:400,small:'"Creepster"',min:16,fx:{sh:'glow',r:6,pad:.06}},
+ scifi:{name:'Sci-fi',hint:'Holo glass, starfield, clean lines',font:'"Orbitron"',wt:700,small:'"Orbitron"',fx:{sh:'glow',r:18,pad:.07,sheen:.5}},
+ dots:{name:'Dot matrix',hint:'Everything as glowing LED dots',font:'"DotGothic16"',wt:400,small:'"DotGothic16"',min:18,fx:{sh:'glow',r:4,pad:.05}},
+ classic:{name:'Letterpress',hint:'Aged paper, sepia, worn ink',font:'"IM Fell English"',wt:400,small:'"IM Fell English"',min:16,fx:{sh:'soft',pad:.08}},
  lino:{name:'Linocut',hint:'Carved block, black and one ink',font:'"Anton"',wt:400,small:'"Space Mono"'}};
 function stylePal(P,s){const lt=lum(P.bg)>lum(P.ink)?P.bg:P.ink,dk=lt===P.bg?P.ink:P.bg;
  if(s==='neon'){const bg=mix(dk,'#000000',.6),up=c=>lum(c)<.3?mix(c,'#ffffff',.42):c;return{bg,ink:mix(lt,'#ffffff',.5),a:up(P.a),b:'#ffffff',c:up(P.c),panel:mix(bg,P.a,.09),line:mix(bg,P.a,.35)}}
@@ -109,6 +112,12 @@ function stylePal(P,s){const lt=lum(P.bg)>lum(P.ink)?P.bg:P.ink,dk=lt===P.bg?P.i
  if(s==='nature')return{bg:'#e9ecdc',ink:'#24321f',a:'#4f7a3a',b:'#c56a3e',c:'#d9a441',panel:'#f5f4e9',line:'#b9c2a4'};
  // Haunted: midnight purple, pumpkin, slime and a violet glow
  if(s==='haunted')return{bg:'#140d1f',ink:'#ffe9c7',a:'#ff7a1a',b:'#8be04e',c:'#b066ff',panel:'#1f1530',line:'#3b2a52'};
+ // Sci-fi: deep space, holo cyan, violet, amber warnings
+ if(s==='scifi')return{bg:'#050d18',ink:'#dff6ff',a:'#3fe0ff',b:'#8d9bff',c:'#ffb547',panel:'#0a1a2b',line:'#1f4a66'};
+ // Dot matrix: an amber LED board
+ if(s==='dots')return{bg:'#0b0b0b',ink:'#ffb000',a:'#ffb000',b:'#ff5a00',c:'#ffe7a0',panel:'#111111',line:'#2a2a2a'};
+ // Letterpress: aged paper, brown-black ink, oxblood, navy, mustard
+ if(s==='classic')return{bg:'#e9dcc0',ink:'#2b2118',a:'#9e2a2b',b:'#2f4858',c:'#b8892a',panel:'#f3e8cf',line:'#2b2118'};
  return P}
 
 /* ---------- pen: every part draws with these, so a style changes all of them ---------- */
@@ -126,6 +135,10 @@ function tornRect(x,y,w,h){const q=still(x+w,y+h),a=(q()-.5)*.045,cx=x+w/2,cy=y+
 // Watercolour: pigment pools at the edge of a wash, so a shape is a pale fill with a darker rim
 function washShape(c,trace,col,q){const g=c.globalAlpha;c.fillStyle=col;for(let k=0;k<2;k++){c.globalAlpha=g*.42;trace((q()-.5)*3,(q()-.5)*3);c.fill()}c.globalAlpha=g*.55;c.strokeStyle=col;c.lineWidth=1.6;trace(0,0);c.stroke();c.globalAlpha=g}
 function box(c,x,y,w,h,col,r=0){overprint(c,col,o=>box(c,x,y,w,h,o,r));c.fillStyle=col;c.strokeStyle=col;
+ if(ST==='scifi'&&Math.abs(w)>=4&&Math.abs(h)>=4){if(w<0){x+=w;w=-w}if(h<0){y+=h;h=-h}const R=Math.min(w,h)/2,g=c.globalAlpha,tr=()=>{c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,R);else c.rect(x,y,w,h)};
+  // a glass capsule: tinted fill, a lit cap and a thin rim
+  tr();c.globalAlpha=g*.3;c.fill();c.globalAlpha=g;c.lineWidth=1.2;tr();c.stroke();c.save();tr();c.clip();if(h>=w)c.fillRect(x,y,w,Math.min(4,h));else c.fillRect(x+w-Math.min(4,w),y,Math.min(4,w),h);c.restore();return}
+ if(ST==='classic'&&Math.abs(w)>=3&&Math.abs(h)>=3){c.fillRect(x,y,w,h);const q=still(x,y),n=Math.min(30,Math.abs(w*h)/40|0);c.fillStyle=PEN.bg;c.globalAlpha*=.55;for(let i=0;i<n;i++)c.fillRect(x+q()*w,y+q()*h,1+q()*1.5,1+q()*1.5);c.globalAlpha/=.55;return}
  if(ST==='comic'&&Math.abs(w)>=4&&Math.abs(h)>=4){c.fillRect(x,y,w,h);c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.fillStyle='#ffffff55';c.beginPath();for(let j=Math.min(y,y+h);j<Math.max(y,y+h);j+=5)for(let i=Math.min(x,x+w)+(j/5%2)*2.5;i<Math.max(x,x+w);i+=5){c.moveTo(i+1.1,j);c.arc(i,j,1.1,0,TAU)}c.fill();c.restore();c.strokeStyle=PEN.ink;c.lineWidth=2.5;c.strokeRect(x,y,w,h);return}
  if(ST==='minimal'&&Math.abs(w)>=2){const k=Math.abs(w)>Math.abs(h)*1.5?1:.4;const W=w*k;c.fillRect(x+(w-W)/2,y,W,h);return}
  if(ST==='nature'&&Math.abs(w)>=4&&Math.abs(h)>=4){if(w<0){x+=w;w=-w}if(h<0){y+=h;h=-h}const up=h>=w,cx=x+w/2,cy=y+h/2;
@@ -156,6 +169,7 @@ function box(c,x,y,w,h,col,r=0){overprint(c,col,o=>box(c,x,y,w,h,o,r));c.fillSty
  if(ST==='cyber'&&Math.abs(w)>6&&Math.abs(h)>6){const k=Math.min(Math.abs(w),Math.abs(h))*.28,sx=Math.sign(w)*k,sy=Math.sign(h)*k;c.beginPath();c.moveTo(x,y);c.lineTo(x+w-sx,y);c.lineTo(x+w,y+sy);c.lineTo(x+w,y+h);c.lineTo(x+sx,y+h);c.lineTo(x,y+h-sy);c.closePath();c.fill();return}
  if(r>1&&c.roundRect){c.beginPath();c.roundRect(x,y,w,h,Math.min(r,Math.abs(w)/2,Math.abs(h)/2));c.fill()}else c.fillRect(x,y,w,h)}
 function path(c,pts,col,lw,close,fill){
+ if(ST==='scifi'&&col&&pts.length>1){c.save();c.globalAlpha*=.22;c.strokeStyle=col;c.lineWidth=lw*3.5;c.lineJoin=c.lineCap='round';c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));if(close)c.closePath();c.stroke();c.restore();lw=Math.max(1,lw*.7)}
  if(ST==='comic'&&pts.length>1){const tr=()=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));if(close)c.closePath()};c.lineJoin='miter';c.lineCap='butt';if(fill){tr();c.fillStyle=fill;c.fill()}c.strokeStyle=PEN.ink;c.lineWidth=(col?lw:0)+3.2;tr();c.stroke();if(col){c.strokeStyle=col;c.lineWidth=lw;tr();c.stroke()}return}
  if(ST==='minimal')lw=Math.max(.75,lw*.45);
  if((ST==='anime'||ST==='ink')&&!RIS&&pts.length>1){const tr=()=>{c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));if(close)c.closePath()};c.lineJoin=c.lineCap='round';
@@ -178,11 +192,13 @@ function arc(c,x,y,r,a,b,col,lw){if(ST==='riso'){lw=Math.max(lw,2.6);overprint(c
  if(ST==='anime'){c.lineCap='round';c.strokeStyle=PEN.ink;c.lineWidth=lw+2.6;c.beginPath();c.arc(x,y,Math.max(0,r),a,b);c.stroke();c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.arc(x,y,Math.max(0,r),a,b);c.stroke();return}
  if(ST==='luxury')c.lineWidth=Math.max(.8,lw*.55);
  if(ST==='minimal')c.lineWidth=Math.max(.75,lw*.45);
+ if(ST==='scifi'){const R=Math.max(0,r);c.lineCap='round';c.lineWidth=Math.max(1,lw*.7);c.beginPath();c.arc(x,y,R,a,b);c.stroke();c.save();c.globalAlpha*=.35;c.lineWidth=1;c.beginPath();c.arc(x,y,R+Math.max(3,lw),a,b);c.stroke();c.globalAlpha*=.6;c.lineWidth=lw*3;c.beginPath();c.arc(x,y,R,a,b);c.stroke();c.restore();return}
  if(ST==='comic'){c.strokeStyle=PEN.ink;c.lineWidth=lw+3.2;c.beginPath();c.arc(x,y,Math.max(0,r),a,b);c.stroke();c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.arc(x,y,Math.max(0,r),a,b);c.stroke();return}
  if(ST==='nature'&&r>14&&Math.abs(b-a)>.3){c.lineCap='round';c.beginPath();c.arc(x,y,r,a,b);c.stroke();const n=Math.floor(Math.abs(b-a)*r/34);c.fillStyle=col;for(let i=1;i<=n;i++){const t=a+(b-a)*i/(n+1),px=x+Math.cos(t)*r,py=y+Math.sin(t)*r,o=t+(i%2?.9:-.9)+Math.PI/2,L=Math.min(9,lw*3+3);c.save();c.translate(px,py);c.rotate(o);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(L*.5,-L*.45,L,0);c.quadraticCurveTo(L*.5,L*.45,0,0);c.fill();c.restore()}return}
  if(ST==='ink'){const n=Math.min(48,Math.max(6,Math.round(Math.abs(b-a)*r/8)));c.lineCap='round';for(let i=0;i<n;i++){c.lineWidth=Math.max(.6,lw*(.35+1.4*Math.sin(Math.PI*(i+.5)/n)));c.beginPath();c.arc(x,y,Math.max(0,r),a+(b-a)*i/n,a+(b-a)*(i+1)/n+.01);c.stroke()}return}
  if(ST==='cutout'&&lw>2){c.save();c.globalAlpha*=.28;c.strokeStyle='#140c00';c.beginPath();c.arc(x+3,y+3.5,Math.max(0,r),a,b);c.stroke();c.restore()}if(ST==='sketch'){for(let k=0;k<2;k++){const q=hash(r,k);c.beginPath();c.ellipse(x+(q()-.5)*4,y+(q()-.5)*4,Math.max(1,r+(q()-.5)*4),r,q()*.1,a,b);c.lineWidth=Math.min(lw,5);c.stroke()}return}c.beginPath();c.arc(x,y,Math.max(0,r),a,b);c.stroke()}
 function dot(c,x,y,r,col){overprint(c,col,o=>dot(c,x,y,r,o));
+ if(ST==='scifi'&&r>3){c.strokeStyle=col;c.fillStyle=col;c.lineWidth=1.2;c.beginPath();c.arc(x,y,r,0,TAU);c.stroke();c.beginPath();c.arc(x,y,r*.38,0,TAU);c.fill();return}
  if(ST==='comic'&&r>2){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.strokeStyle=PEN.ink;c.lineWidth=Math.min(2.6,r*.45);c.stroke();return}
  if(ST==='minimal'){c.fillStyle=col;c.beginPath();c.arc(x,y,Math.max(1,r*.55),0,TAU);c.fill();return}
  if(ST==='nature'&&r>3){c.fillStyle=col;for(let i=0;i<5;i++){const a=i/5*TAU-Math.PI/2;c.beginPath();c.ellipse(x+Math.cos(a)*r*.55,y+Math.sin(a)*r*.55,r*.5,r*.32,a,0,TAU);c.fill()}c.fillStyle=PEN.c;c.beginPath();c.arc(x,y,r*.3,0,TAU);c.fill();return}
@@ -290,13 +306,17 @@ const bufs={};function buf(k,w,h){w=Math.max(1,Math.round(w));h=Math.max(1,Math.
 function small(cv,s){const b=buf('small',cv.width/s,cv.height/s),x=b.getContext('2d',{willReadFrequently:true});x.clearRect(0,0,b.width,b.height);x.drawImage(cv,0,0,b.width,b.height);return b}
 const lumMap=(b,f)=>{const d=b.getContext('2d',{willReadFrequently:true}).getImageData(0,0,b.width,b.height).data;for(let j=0,i=0;j<b.height;j++)for(let k=0;k<b.width;k++,i+=4)f(k,j,(d[i]*.3+d[i+1]*.59+d[i+2]*.11)/255)};
 // Re-ink a drawn part pixel by pixel from its lightness: f(g,i,x,y,W,out) fills out with RGB.
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 const grain=(x,y,k)=>(((x*73856093)^(y*19349663)^(k*83492791))>>>0)%1024/1023,OUT=[0,0,0];
 function inks(cv,c,s,f){const b=small(cv,s),x=b.getContext('2d',{willReadFrequently:true}),d=x.getImageData(0,0,b.width,b.height),o=d.data,W=b.width,g=new Float32Array(o.length/4);
  for(let i=0;i<g.length;i++)g[i]=(o[i*4]*.3+o[i*4+1]*.59+o[i*4+2]*.11)/255;
  for(let i=0;i<g.length;i++){f(g,i,i%W,i/W|0,W,OUT);o[i*4]=OUT[0];o[i*4+1]=OUT[1];o[i*4+2]=OUT[2];o[i*4+3]=255}
  x.putImageData(d,0,0);c.imageSmoothingEnabled=s>2;c.drawImage(b,0,0,cv.width,cv.height);c.imageSmoothingEnabled=true}
 function finish(cv,c,st,P,A,m,pic,opaque,power){const w=cv.width,h=cv.height,r=rng(Math.floor(A.t*11)*31+(m.id||1)*7);
- if(st==='pixel'){const b=small(cv,pic?9:5);c.clearRect(0,0,w,h);c.imageSmoothingEnabled=false;c.drawImage(b,0,0,w,h);c.imageSmoothingEnabled=true}
+ if(st==='pixel'){const b=small(cv,pic?6:4);if(opaque){const x=b.getContext('2d',{willReadFrequently:true}),d=x.getImageData(0,0,b.width,b.height),o=d.data,W=b.width,ks=[P.bg,P.ink,P.a,P.b,P.c,P.panel].filter((v,i,a)=>a.indexOf(v)===i).map(hex);
+   // a fixed palette with 4x4 ordered dithering, like a 16-bit console
+   for(let i=0;i<o.length;i+=4){const p=i/4,t=(BAYER[(p/W|0)%4*4+p%W%4]/16-.47)*56;let best=ks[0],bd=1e9;for(const k of ks){const dd=(k[0]-o[i]-t)**2+(k[1]-o[i+1]-t)**2+(k[2]-o[i+2]-t)**2;if(dd<bd){bd=dd;best=k}}o[i]=best[0];o[i+1]=best[1];o[i+2]=best[2];o[i+3]=255}x.putImageData(d,0,0)}
+  c.clearRect(0,0,w,h);c.imageSmoothingEnabled=false;c.drawImage(b,0,0,w,h);c.imageSmoothingEnabled=true}
  else if(st==='glitch'){const amt=power*(.2+A.on*1.1+Math.exp(-A.since*3.2));
   if(pic&&opaque){const rs=rng(Math.floor(A.t*2.2)*17+A.ci*101+(m.id||1));for(let g=1;g<3;g++){c.save();c.beginPath();for(let i=0,k=Math.round(amt*3+rs()*2*power);i<k;i++){const x=rs()*w,y=Math.round(rs()*h/8)*8,W=40+rs()*w*.4,n=2+rs()*16|0;for(let j=0;j<n;j++)c.rect(Math.round((x+(rs()-.5)*80)/8)*8,y+j*8,W+Math.round(rs()*12)*8,8)}c.clip();cover(c,scenes[(A.ci+g)%scenes.length],w,h,1.25);c.restore()}}
   if(!opaque||pic||A.on>.35)for(let i=0,k=Math.round(amt*(pic?11:4));i<k;i++){const y=r()*h|0,H=Math.max(2,r()*r()*h*.08|0),dx=(r()-.5)*150*amt*(pic?1:.4);const b=buf('row'+w,w,h*.08+3),x=b.getContext('2d');x.clearRect(0,0,w,H+1);x.drawImage(cv,0,y,w,H,0,0,w,H);c.clearRect(0,y,w,H);if(opaque)c.drawImage(b,0,0,w,H,0,y,w,H);c.drawImage(b,dx,y)}
@@ -363,6 +383,19 @@ function finish(cv,c,st,P,A,m,pic,opaque,power){const w=cv.width,h=cv.height,r=r
   // fog drifting low and a glow from below
   c.globalCompositeOperation='source-atop';for(let i=0;i<3;i++){const X=((A.t*(12+i*7)+i*w*.4)%(w*1.6))-w*.3,Y=h*(.72+i*.09),R=w*.45,g=c.createRadialGradient(X,Y,0,X,Y,R);g.addColorStop(0,'rgba(210,190,255,.16)');g.addColorStop(1,'rgba(210,190,255,0)');c.fillStyle=g;c.fillRect(0,0,w,h)}
   const g=c.createLinearGradient(0,h,0,h*.55);g.addColorStop(0,rgba(P.a,.22));g.addColorStop(1,rgba(P.a,0));c.fillStyle=g;c.fillRect(0,0,w,h);c.globalCompositeOperation='source-over'}
+ else if(st==='scifi'&&opaque){if(pic){const p=hex(P.panel),a=hex(P.a),wh=hex('#f2fdff');inks(cv,c,2,(g,i,x,y,W,o)=>{const v=g[i];for(let q=0;q<3;q++)o[q]=v<.6?p[q]+(a[q]-p[q])*v/.6:a[q]+(wh[q]-a[q])*(v-.6)/.4});c.globalAlpha=.85;c.drawImage(cv,0,0);c.globalAlpha=1}
+  // a hologram: fine scanlines and a bright band rolling down
+  c.globalCompositeOperation='source-atop';c.fillStyle='#00000026';for(let y=0;y<h;y+=3)c.fillRect(0,y,w,1);const Y=((A.t*.25)%1.3-.15)*h,g=c.createLinearGradient(0,Y-24,0,Y+24);g.addColorStop(0,rgba(P.a,0));g.addColorStop(.5,rgba(P.a,.16));g.addColorStop(1,rgba(P.a,0));c.fillStyle=g;c.fillRect(0,Y-24,w,48);c.globalCompositeOperation='source-over'}
+ else if(st==='dots'&&opaque){const s=Math.max(5,Math.round(Math.min(w,h)/34)),b=small(cv,s),d=b.getContext('2d',{willReadFrequently:true}).getImageData(0,0,b.width,b.height).data,bg=hex(P.panel),R=s*.42;
+  // every cell is an LED: lit by how far it is from the dark board, dim when off
+  c.fillStyle='#0a0a0a';c.fillRect(0,0,w,h);c.fillStyle='#1d1912';c.beginPath();const on=[];for(let j=0,i=0;j<b.height;j++)for(let k=0;k<b.width;k++,i+=4){const e=(Math.abs(d[i]-bg[0])+Math.abs(d[i+1]-bg[1])+Math.abs(d[i+2]-bg[2]))/3/255;const X=(k+.5)*s,Y=(j+.5)*s;if(e<.08){c.moveTo(X+R,Y);c.arc(X,Y,R,0,TAU)}else on.push([X,Y,e,i])}c.fill();
+  for(const[X,Y,e,i]of on){const k=Math.min(1,.35+e*1.4);c.fillStyle=`rgb(${Math.min(255,d[i]*k+60)},${Math.min(255,d[i+1]*k+20)},${d[i+2]*k*.6|0})`;c.beginPath();c.arc(X,Y,R*(.7+.3*k),0,TAU);c.fill()}}
+ else if(st==='classic'&&opaque){if(pic){const p=hex(P.panel),k=hex(P.ink),mid=hex('#8a6a45');inks(cv,c,2,(g,i,x,y,W,o)=>{const v=clamp(g[i]+(grain(x,y,4)-.5)*.12);for(let q=0;q<3;q++)o[q]=v<.5?k[q]+(mid[q]-k[q])*v*2:mid[q]+(p[q]-mid[q])*(v-.5)*2})}
+  // worn ink, a foxing stain or two, darker edges, a thick-and-thin rule with corner dots
+  const q=still(w,h*7);c.globalCompositeOperation='source-atop';c.fillStyle=P.panel;c.globalAlpha=.5;for(let i=0,n=w*h/900;i<n;i++)c.fillRect(q()*w,q()*h,1+q()*2,1);c.globalAlpha=1;
+  for(let i=0;i<2;i++){const X=q()*w,Y=q()*h,R=Math.min(w,h)*(.1+q()*.15),g=c.createRadialGradient(X,Y,R*.3,X,Y,R);g.addColorStop(0,'rgba(140,95,40,.05)');g.addColorStop(.85,'rgba(140,95,40,.1)');g.addColorStop(1,'rgba(140,95,40,0)');c.fillStyle=g;c.fillRect(0,0,w,h)}
+  const v=c.createRadialGradient(w/2,h/2,Math.min(w,h)*.3,w/2,h/2,Math.hypot(w,h)*.6);v.addColorStop(0,'rgba(60,40,20,0)');v.addColorStop(1,'rgba(60,40,20,.28)');c.fillStyle=v;c.fillRect(0,0,w,h);c.globalCompositeOperation='source-over';
+  const o=Math.min(w,h)*.03;c.strokeStyle=P.ink;c.lineWidth=3;c.strokeRect(o,o,w-o*2,h-o*2);c.lineWidth=.9;c.strokeRect(o+5,o+5,w-o*2-10,h-o*2-10);c.fillStyle=P.ink;for(const[X,Y]of[[o+5,o+5],[w-o-5,o+5],[o+5,h-o-5],[w-o-5,h-o-5]]){c.beginPath();c.arc(X,Y,2.6,0,TAU);c.fill()}}
  else if(st==='cutout'&&pic&&opaque){const b=small(cv,3),x=b.getContext('2d'),d=x.getImageData(0,0,b.width,b.height),o=d.data,k=[P.bg,P.ink,P.a,P.b,P.c].filter((v,i,a)=>a.indexOf(v)===i).sort((p,q)=>lum(p)-lum(q)).map(hex);for(let i=0;i<o.length;i+=4){const v=clamp((o[i]*.3+o[i+1]*.59+o[i+2]*.11)/255*1.15)*(k.length-.01)|0,q=k[Math.min(v,k.length-1)];o[i]=q[0];o[i+1]=q[1];o[i+2]=q[2]}x.putImageData(d,0,0);c.drawImage(b,0,0,w,h)}}
 
 function drawPart(m,w,h,P0,gst,A,power,key){const K=PARTS[m.type],st=m.style||gst,back=m.back||(K.clear?'clear':'panel');let P=stylePal(P0,st);const cv=buf(key,w,h),c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,w,h);ST=st;boil=Math.floor(A.t*5);INKS=st==='riso'?[P.a,P.b]:null;PEN={ink:P.ink,bg:P.bg,c:P.c};const fx=STYLES[st].fx;
@@ -382,12 +415,14 @@ function panelTex(c,st,P,w,h){
  else if(st==='anime'){const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,mix(P.panel,P.b,.14));g.addColorStop(1,P.panel);c.fillStyle=g;c.fillRect(0,0,w,h)}
  else if(st==='ink'){const q=still(w,h);c.strokeStyle='#0000000e';c.lineWidth=1;c.beginPath();for(let i=0,n=w*h/2500;i<n;i++){const x=q()*w,y=q()*h,a=q()*TAU,L=6+q()*14;c.moveTo(x,y);c.lineTo(x+Math.cos(a)*L,y+Math.sin(a)*L)}c.stroke()}
  else if(st==='nature'){const q=still(h,w);c.strokeStyle='#4f7a3a12';c.lineWidth=1.2;c.beginPath();for(let i=0,n=w*h/4000;i<n;i++){const x=q()*w,y=q()*h,L=8+q()*16,a=q()*TAU;c.moveTo(x,y);c.quadraticCurveTo(x+Math.cos(a+.6)*L*.6,y+Math.sin(a+.6)*L*.6,x+Math.cos(a)*L,y+Math.sin(a)*L)}c.stroke()}
+ else if(st==='scifi'){const q=still(w*3,h);c.fillStyle='#ffffff';for(let i=0,n=w*h/1800;i<n;i++){c.globalAlpha=.15+q()*.5;const s=q()<.1?1.8:1;c.fillRect(q()*w,q()*h,s,s)}c.globalAlpha=1;c.strokeStyle='#3fe0ff14';c.lineWidth=1;c.beginPath();for(let x=0;x<w;x+=40){c.moveTo(x,0);c.lineTo(x,h)}c.stroke()}
  else if(st==='haunted'){const g=c.createRadialGradient(w/2,h/2,Math.min(w,h)*.2,w/2,h/2,Math.hypot(w,h)*.6);g.addColorStop(0,'#00000000');g.addColorStop(1,'#00000070');c.fillStyle=g;c.fillRect(0,0,w,h)}
  else if(st==='luxury'){const g=c.createRadialGradient(w/2,h*.4,0,w/2,h*.4,Math.hypot(w,h)*.6);g.addColorStop(0,'#ffffff08');g.addColorStop(1,'#00000038');c.fillStyle=g;c.fillRect(0,0,w,h)}}
 // depth after drawing: a reflection that sweeps across glossy styles, then rounded corners
 function depth(c,st,fx,P,A,w,h){if(fx.sheen){const t=(A.t*.12)%1.8-.4,g=c.createLinearGradient(w*(t-.35),0,w*(t+.15),h);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,`rgba(255,255,255,${fx.sheen*.3})`);g.addColorStop(1,'rgba(255,255,255,0)');c.globalCompositeOperation='source-atop';c.fillStyle=g;c.fillRect(0,0,w,h);
   const g2=c.createLinearGradient(0,0,0,h*.45);g2.addColorStop(0,`rgba(255,255,255,${fx.sheen*.22})`);g2.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g2;c.fillRect(0,0,w,h*.45);c.globalCompositeOperation='source-over'}
  if(fx.r&&c.roundRect){c.globalCompositeOperation='destination-in';c.fillStyle='#000';c.beginPath();c.roundRect(0,0,w,h,fx.r);c.fill();c.globalCompositeOperation='source-over'}
+ if(st==='pixel'){const s=4;c.fillStyle='#ffffff55';c.fillRect(0,0,w,s);c.fillRect(0,0,s,h);c.fillStyle='#00000066';c.fillRect(0,h-s,w,s);c.fillRect(w-s,0,s,h);c.fillStyle=P.ink;c.fillRect(0,0,w,2);c.fillRect(0,h-2,w,2);c.fillRect(0,0,2,h);c.fillRect(w-2,0,2,h)}
  if(st==='comic'){c.strokeStyle=P.ink;c.lineWidth=6;c.strokeRect(3,3,w-6,h-6)}
  if(st==='anime'){c.strokeStyle=P.ink;c.lineWidth=3;c.beginPath();if(c.roundRect)c.roundRect(1.5,1.5,w-3,h-3,fx.r);else c.rect(1.5,1.5,w-3,h-3);c.stroke()}}
 // put a drawn part on the sheet, with the style's shadow under it
