@@ -42,7 +42,7 @@ function backdrop(P,A,W,H){g.fillStyle=P.bg;g.fillRect(0,0,W,H);g.fillStyle=g.st
   g.strokeStyle=mix(P.bg,P.a,.7);g.lineWidth=2;g.beginPath();for(let i=-12;i<=12;i++){g.moveTo(W/2+i*W*.02,y0);g.lineTo(W/2+i*W*.22,H)}const sh=(A.t*.6)%1;for(let j=0;j<14;j++){const z=(j+sh)/14,y=y0+(H-y0)*z*z;g.moveTo(0,y);g.lineTo(W,y)}g.stroke()}
  if(S.back==='photo'){g.globalAlpha=.3;cover(g,scenes[A.ci%scenes.length],W,H,1.1);g.globalAlpha=1}}
 function frame(){const[W,H]=size();if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}if(!T)return;const t=now(),A=moment(t);{const pz=Math.round(clamp(A.rms*1.8)*20)/20;if(pz!==pulse){pulse=pz;(sheetEl||=document.getElementById('sheet')).style.setProperty('--pulse',pz)}}if(A.ci!==cutNow){cutNow=A.ci;hooks.cut?.(A.ci)}const P0=palette(S.colors);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;backdrop(stylePal(P0,S.style),A,W,H);
- for(const m of S.mods){const r=drawPart(m,m.w*U,m.h*U,P0,S.style,A,S.power,'p'+m.id),x=m.x*U,y=m.y*U;if(r.st==='cutout'&&r.opaque){g.fillStyle=r.P.ink;g.fillRect(x+12,y+12,m.w*U,m.h*U)}g.drawImage(r.cv,x,y)}
+ for(const m of S.mods){const r=drawPart(m,m.w*U,m.h*U,P0,S.style,A,S.power,'p'+m.id),x=m.x*U,y=m.y*U;place(g,r,x,y)}
  if(document.activeElement!==$('seek'))$('seek').value=t/T.dur*1000;$('clock').textContent=mm(t)+' / '+mm(T.dur)}
 let cutNow=0,bad=0,last=0,pulse=-1,sheetEl=null;function loop(q=0){requestAnimationFrame(loop);if(EMBED&&q-last<31)return;last=q;try{follow();frame()}catch(e){if(bad++<3)console.error(e)}}
 // a video that is also the song runs in step with it
