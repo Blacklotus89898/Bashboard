@@ -81,7 +81,29 @@ async function analyse(buf,given,say){
  }
  for(let f=1;f<F;f++)flux[f]=fluxAt(spec,f);const pitch=R.pitch;
  const norm=a=>{let m=1e-6;for(const v of a)if(v>m)m=v;for(let i=0;i<a.length;i++)a[i]/=m};norm(spec);norm(rms);norm(flux);norm(pk);
- return{buf,dur:buf.duration,F,spec,rms,flux,pk,notes:given||detect(pitch,F,P),exact:!!given,...rhythm(flux,rms,spec,F)}}
+ return{buf,dur:buf.duration,F,spec,rms,flux,pk,notes:roles(given||detect(pitch,F,P)),exact:!!given,hits:drums(spec,F),...rhythm(flux,rms,spec,F)}}
+
+/* ---------- the band: drums from the spectrum, melody and bass from the notes ---------- */
+// Drums: a hit is a spike above the median of its band over nine frames (sustained sound sits on the
+// median, a hit jumps over it), wide enough across the band. Kick low, snare in the middle, hi-hat high.
+const DRUMS={kick:[40,160],snare:[200,1800],hat:[2600,5000]}; // Hz
+const binOf=hz=>clamp(Math.round(Math.log(hz/50)/Math.log(100)*BINS),0,BINS-1);
+function drums(spec,F,from=0,to=F,out={kick:[],snare:[],hat:[]}){const W=4,med=new Float32Array(2*W+1),o=Math.max(0,from-W-30),e=Math.min(F,to+W+30),S={};
+ for(const[k,[lo,hi]]of Object.entries(DRUMS)){const b0=binOf(lo),b1=binOf(hi),nb=b1-b0+1,s=S[k]=new Float32Array(e-o);
+  for(let f=o;f<e;f++){let sum=0;for(let b=b0;b<=b1;b++){let n=0;for(let j=f-W;j<=f+W;j++)med[n++]=spec[clamp(j,0,F-1)*BINS+b];med.sort();sum+=Math.max(0,spec[f*BINS+b]-med[W])}s[f-o]=sum/nb}}
+ // a kick is low and three times stronger there than in the middle (a snare's noise is broad); a snare is more than the kick's spill
+ const ok={kick:f=>S.kick[f]>3*S.snare[f],snare:f=>S.snare[f]>.3*S.kick[f],hat:()=>true},gap={kick:4,snare:4,hat:2};
+ for(const k of['kick','snare','hat']){const s=S[k],L=out[k];for(let f=from;f<to;f++){const i=f-o,v=s[i];if(v<.02||!ok[k](i))continue;let m=0,peak=true;
+   for(let j=-30;j<=30;j++){const u=s[i+j]||0;m+=u/61;if(j&&Math.abs(j)<=gap[k]&&u>v)peak=false}
+   if(peak&&v>m*1.8&&!(L.length&&f-L[L.length-1][0]<=gap[k]))L.push([f,clamp(v/.2)])}}
+ return out}
+// Melody and bass by the skyline rule: the melody is the top voice, the bass the lowest, among notes that sound together.
+function roles(notes){const ev=[...notes].sort((a,b)=>a.s-b.s);
+ for(let i=0;i<ev.length;i++){const n=ev[i],len=n.e-n.s;let above=false,below=false;
+  for(let j=i-1;j>=0&&ev[j].s>n.s-8;j--)cmp(ev[j]);for(let j=i+1;j<ev.length&&ev[j].s<n.e;j++)cmp(ev[j]);
+  function cmp(q){const ov=Math.min(n.e,q.e)-Math.max(n.s,q.s);if(ov<=Math.min(len,q.e-q.s)*.5)return;if(q.m>n.m)above=true;if(q.m<n.m)below=true}
+  n.role=!above&&n.m>=52?'mel':!below&&n.m<60?'bass':''}
+ return notes}
 
 /* ---------- rhythm: tempo, beats, bars and sections from the onset curve ---------- */
 function rhythm(flux,rms,spec,F){const o=new Float32Array(F),W=16;let run=0;

@@ -6,7 +6,7 @@ import vm from 'node:vm';
 
 const any = new Proxy(function () {}, {get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : any), apply: () => any, set: () => true});
 const src = readFileSync(new URL('../web/audio.js', import.meta.url), 'utf8').replace(/^let scenes=.*$/m, 'let scenes=[];');
-const A = vm.runInNewContext(src + ';({parseMidi,fft,detect,demoNotes,rhythm,frames,frameAt,N,FPS,LO,HI,BINS,SR,WIN})', {document: {createElement: () => any}, performance, setTimeout, console});
+const A = vm.runInNewContext(src + ';({parseMidi,fft,detect,demoNotes,rhythm,frames,frameAt,drums,roles,N,FPS,LO,HI,BINS,SR,WIN})', {document: {createElement: () => any}, performance, setTimeout, console});
 const bytes = (...a) => new Uint8Array(a.flat()).buffer;
 const head = (tracks, div) => [77, 84, 104, 100, 0, 0, 0, 6, 0, 1, 0, tracks, div >> 8, div & 255];
 const track = d => [77, 84, 114, 107, 0, 0, d.length >> 8, d.length & 255, ...d];
@@ -70,4 +70,25 @@ test('one frame of analysis puts a tone on its pitch row', () => {
   const row = Array.from(R.pitch.slice(0, P));
   assert.equal(row.indexOf(Math.max(...row)) + A.LO, 69); // A4
   assert.ok(Math.abs(R.rms[0] - .5 / Math.sqrt(2)) < .02);
+});
+
+test('sorts drum hits into kick, snare and hi-hat', () => {
+  const F = A.FPS * 8, spec = new Float32Array(F * A.BINS).fill(.2), bin = hz => Math.round(Math.log(hz / 50) / Math.log(100) * A.BINS);
+  const hit = (f, lo, hi) => { for (let b = bin(lo); b <= bin(hi); b++) { spec[f * A.BINS + b] = .9; spec[(f + 1) * A.BINS + b] = .5 } };
+  const kicks = [], snares = [], hats = [];
+  for (let f = 10; f < F - 10; f += 30) { hit(f, 55, 150); kicks.push(f) }
+  for (let f = 25; f < F - 10; f += 30) { hit(f, 220, 1700); snares.push(f) }
+  for (let f = 17; f < F - 10; f += 15) { hit(f, 3000, 4700); hats.push(f) }
+  const h = A.drums(spec, F), near = (got, want) => want.every(w => got.some(([f]) => Math.abs(f - w) <= 1));
+  assert.ok(near(h.kick, kicks), 'kick ' + h.kick.map(x => x[0]));
+  assert.ok(near(h.snare, snares), 'snare ' + h.snare.map(x => x[0]));
+  assert.ok(near(h.hat, hats), 'hat ' + h.hat.map(x => x[0]));
+  assert.ok(h.kick.length <= kicks.length + 1 && h.hat.length <= hats.length + 1);
+});
+
+test('the top voice is the melody and the lowest the bass', () => {
+  const n = (m, s, e) => ({m, s, e});
+  const notes = [n(72, 0, 1), n(64, 0, 1), n(40, 0, 2), n(74, 1, 2), n(67, 1, 2), n(76, 2.2, 3)];
+  A.roles(notes);
+  assert.deepEqual(notes.map(q => q.role), ['mel', '', 'bass', 'mel', '', 'mel']);
 });

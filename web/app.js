@@ -7,6 +7,7 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches,pick=a=>a[Math
 const LAYOUTS={
  'Night city':[['aurora',0,0,36,20,{back:'clear'}],['stars',0,0,36,26],['title',3,3,30,6,{kind:1}],['mandala',10,18,16,16,{back:'clear'}],['skyline',0,30,36,20,{back:'clear',kind:1}],['tunnel',2,51,12,12],['wave',15,51,19,12,{kind:2}]],
  'On the beat':[['tempo',2,2,32,5,{kind:2}],['lights',2,8,16,16],['tempo',19,8,15,16,{kind:1}],['roll',2,25,32,12],['picture',2,38,32,14],['tempo',2,53,16,6],['bars',19,53,15,6],['clock',2,60,32,3]],
+ 'The band':[['title',2,2,32,5],['band',2,8,32,18],['roll',2,27,32,13],['band',2,41,15,12,{kind:1}],['band',18,41,16,12,{kind:2}],['picture',2,54,32,9]],
  'Sound garden':[['title',2,3,32,5],['garden',0,9,36,18,{back:'clear'}],['bloom',2,28,16,16],['spiro',18,28,16,16],['silk',0,45,36,9],['ripple',2,55,32,8]],
  Poster:[['title',2,3,22,4],['picture',2,8,32,25],['words',4,20,24,10,{col:'bg'}],['roll',2,34,23,13],['heat',26,34,8,13],['orbit',2,48,11,11],['wave',14,48,20,11]],
  'Full picture':[['picture',0,0,36,64,{kind:1}],['blob',9,20,18,18,{kind:1}],['title',3,4,30,7,{col:'bg',kind:1}],['wave',3,51,30,8,{back:'clear',kind:2}],['clock',3,60,30,3,{col:'bg'}]],
@@ -46,10 +47,14 @@ function makeCuts(){cuts=[0];secCut=null;if(!T||T.live)return;const B=T.bars||[]
  let t=S.gap;while(t<T.dur-1){let best=t,v=-1;for(let f=Math.round(t*FPS);f<(t+Math.min(1.5,S.gap*.6))*FPS&&f<T.F;f++)if(T.flux[f]>v){v=T.flux[f];best=f/FPS}cuts.push(best);t=best+S.gap}}
 // where we are in the beat, the bar and the song's sections
 const atOrBefore=(a,f)=>{let lo=0,hi=a.length-1;if(!a.length||f<a[0])return-1;while(lo<hi){const m=(lo+hi+1)>>1;if(a[m]<=f)lo=m;else hi=m-1}return lo};
-function beatAt(f,t){const B=T.beats||[],i=atOrBefore(B,f),S=T.sections||[];let sec=0;while(sec<S.length-1&&S[sec+1].s<=f)sec++;const energy=S[sec]?.energy??.5;
+// the last drum hits, fading at each drum's own speed
+const lastHit=(L,f)=>{let lo=0,hi=L.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(L[m][0]<=f){r=m;lo=m+1}else hi=m-1}return r};
+function drumAt(f,t){const o={};for(const[k,d]of[['kick',9],['snare',10],['hat',16]]){const L=T.hits?.[k]||[],i=lastHit(L,f);o[k]=i<0?0:L[i][1]*Math.exp(-Math.max(0,t-L[i][0]/FPS)*d)}return o}
+const beatAt=(f,t)=>({...beat1(f,t),drum:drumAt(f,t)});
+function beat1(f,t){const B=T.beats||[],i=atOrBefore(B,f),S=T.sections||[];let sec=0;while(sec<S.length-1&&S[sec+1].s<=f)sec++;const energy=S[sec]?.energy??.5;
  if(i<0)return{bi:0,phase:0,inBar:0,kick:0,sec,energy};const nx=B[i+1]??B[i]+(B[i]-(B[i-1]??B[i]-15)),j=atOrBefore(T.bars,f),b0=j<0?0:atOrBefore(B,T.bars[j]);
  return{bi:i,phase:clamp((f-B[i])/Math.max(1,nx-B[i])),inBar:Math.max(0,i-b0)%4,kick:Math.exp(-(t-B[i]/FPS)*8),sec,energy}}
-function moment(t){let ci=0;while(ci<cuts.length-1&&cuts[ci+1]<=t)ci++;const f=clamp(Math.round(t*FPS),0,T.F-1),bt=beatAt(f,t);let on=bt.kick*.55;for(let k=0;k<7;k++)on=Math.max(on,(T.flux[f-k]||0)*(1-k/7));return{T,t,f,ci,since:t-cuts[ci],on,...bt,beatAt,rms:T.rms[f],act:T.notes.filter(n=>n.s<=t&&n.e>t),lo:T.lo,hi:T.hi,title:S.title,words:S.words.split('\n')}}
+function moment(t){let ci=0;while(ci<cuts.length-1&&cuts[ci+1]<=t)ci++;const f=clamp(Math.round(t*FPS),0,T.F-1),bt=beatAt(f,t);let on=Math.max(bt.kick*.55,bt.drum.kick*.8);for(let k=0;k<7;k++)on=Math.max(on,(T.flux[f-k]||0)*(1-k/7));return{T,t,f,ci,since:t-cuts[ci],on,...bt,beatAt,rms:T.rms[f],act:T.notes.filter(n=>n.s<=t&&n.e>t),lo:T.lo,hi:T.hi,title:S.title,words:S.words.split('\n')}}
 function backdrop(P,A,W,H){g.fillStyle=P.bg;g.fillRect(0,0,W,H);g.fillStyle=g.strokeStyle=P.line;if(S.back==='dots'){g.beginPath();for(let y=15;y<H;y+=30)for(let x=15;x<W;x+=30){g.moveTo(x+3,y);g.arc(x,y,3,0,TAU)}g.fill()}
  if(S.back==='grid'){g.lineWidth=1.5;g.beginPath();for(let x=30;x<W;x+=30){g.moveTo(x,0);g.lineTo(x,H)}for(let y=30;y<H;y+=30){g.moveTo(0,y);g.lineTo(W,y)}g.stroke()}
  if(S.back==='rays'){g.fillStyle=mix(P.bg,P.a,.22);const R=W+H;for(let i=0;i<14;i++){const a=i/14*TAU+A.t*.05;g.beginPath();g.moveTo(W/2,H*.45);g.arc(W/2,H*.45,R,a,a+TAU/28);g.fill()}}
@@ -190,7 +195,7 @@ $('play').onclick=()=>rec?endRec():live?stopLive():playing?halt():start();$('see
 /* ---------- microphone: a track that grows while it listens (ADR 0002) ---------- */
 // Nothing from the microphone goes to the speakers: it feeds an analyser, which ends in a silent gain.
 let live=null;const LIVE_S=600,PKR=SR/55;
-function liveTrack(){return{...frames(FPS*LIVE_S),live:true,name:'microphone',dur:.1,F:1,raw:new Float32Array(FPS*LIVE_S),pkAll:new Float32Array(Math.ceil(LIVE_S*PKR)+8),pk:new Float32Array(1),notes:[],exact:false,bpm:0,beats:[],bars:[],sections:[{s:0,e:1,energy:.5}],lo:45,hi:86}}
+function liveTrack(){return{...frames(FPS*LIVE_S),live:true,name:'microphone',dur:.1,F:1,raw:new Float32Array(FPS*LIVE_S),pkAll:new Float32Array(Math.ceil(LIVE_S*PKR)+8),pk:new Float32Array(1),notes:[],exact:false,bpm:0,beats:[],bars:[],sections:[{s:0,e:1,energy:.5}],hits:{kick:[],snare:[],hat:[]},lo:45,hi:86}}
 function liveUi(on){$('mic').textContent=on?'Stop listening':'Listen to the room';$('play').textContent=on?'Stop':'Play';for(const i of['seek','sound','midi'])$(i).disabled=on}
 async function startLive(){if(rec||live)return;if(!navigator.mediaDevices?.getUserMedia)return say('The microphone works only over HTTPS. Open Bashboard at its https:// address.');
  const id=++job;let st;try{await ensure();st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
@@ -198,7 +203,7 @@ async function startLive(){if(rec||live)return;if(!navigator.mediaDevices?.getUs
  if(id!==job||live){st.getTracks().forEach(t=>t.stop());return}
  halt();const src=ac.createMediaStreamSource(st),an=ac.createAnalyser(),mute=ac.createGain();an.fftSize=32768;an.smoothingTimeConstant=0;mute.gain.value=0;src.connect(an);an.connect(mute);mute.connect(ac.destination);
  live={st,src,an,mute,prev:T,t0:performance.now(),buf:new Float32Array(an.fftSize),x:new Float32Array(WIN)};liveReset();idle=false;pos=0;liveUi(true);say('Listening. Play some music near the microphone.')}
-function liveReset(){Object.assign(live,{t0:performance.now(),n:0,pki:0,nn:30,nr:FPS*8,pS:2,pR:.02,pF:.5});T=liveTrack();makeCuts()}
+function liveReset(){Object.assign(live,{t0:performance.now(),n:0,pki:0,dt:5,nn:30,nr:FPS*8,pS:2,pR:.02,pF:.5});T=liveTrack();makeCuts()}
 function stopLive(back=true){if(!live)return;if(rec)endRec();const L=live;live=null;L.st.getTracks().forEach(t=>t.stop());try{L.src.disconnect();L.an.disconnect();L.mute.disconnect()}catch{}
  liveUi(false);if(back&&L.prev){setTrack(L.prev);say('Stopped listening.')}}
 // one step per drawn frame: newest sound in, normalised by peaks that fade slowly, so a quiet room stays quiet
@@ -214,7 +219,7 @@ function liveTick(){if(!live||!T.live)return;const L=live;let t=(performance.now
  L.n=f+1;T.F=T.sections[0].e=L.n;T.dur=Math.max(.1,t);T.pk=T.pkAll.subarray(0,Math.max(1,pe));
  // notes from the last 4 s, twice a second; silence makes none
  if(L.n>=L.nn){L.nn=L.n+15;const w=Math.min(L.n,FPS*4),s0=L.n-w,at=s0/FPS;let loud=0;for(let g=s0;g<L.n;g++)loud=Math.max(loud,T.raw[g]);
-  const fresh=loud>.01?detect(T.pitch.subarray(s0*P,L.n*P),w,P).map(q=>({...q,s:q.s+at,e:q.e+at})):[];T.notes=T.notes.filter(q=>q.s<at).concat(fresh)}
+  const fresh=loud>.01?detect(T.pitch.subarray(s0*P,L.n*P),w,P).map(q=>({...q,s:q.s+at,e:q.e+at})):[];T.notes=T.notes.filter(q=>q.s<at).concat(fresh);roles(T.notes.slice(-150));const to=L.n-5;if(to>L.dt){drums(T.spec,L.n,L.dt,to,T.hits);L.dt=to}}
  // tempo from the last 20 s every 2 s; beats are carried 3 s ahead so the lights keep time between updates
  if(L.n>=L.nr){L.nr=L.n+FPS*2;const w=Math.min(L.n,FPS*20),s0=L.n-w,R=rhythm(T.flux.subarray(s0,L.n),T.rms.subarray(s0,L.n),T.spec.subarray(s0*BINS,L.n*BINS),w);
   T.bpm=R.bpm;const bt=R.beats.map(b=>b+s0),bar=new Set(R.bars.filter(b=>R.beats.includes(b)).map(b=>b+s0));
