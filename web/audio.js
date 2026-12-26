@@ -59,21 +59,27 @@ function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j
 const COS=new Float32Array(N/2),SIN=new Float32Array(N/2);for(let i=0;i<N/2;i++){COS[i]=Math.cos(TAU*i/N);SIN[i]=Math.sin(TAU*i/N)}
 const HANN=Float32Array.from({length:WIN},(_,i)=>.5-.5*Math.cos(TAU*i/WIN));
 
+// the arrays a track is made of, and one frame of analysis: WIN samples at SR from x[a] into frame f.
+// Files and the microphone both come through here (ADR 0002).
+const EDGES=Array.from({length:BINS+1},(_,i)=>50*Math.pow(100,i/BINS)*N/SR);
+function frames(F){return{F,pitch:new Float32Array(F*(HI-LO+1)),spec:new Float32Array(F*BINS),rms:new Float32Array(F),flux:new Float32Array(F),re:new Float32Array(N),im:new Float32Array(N),mag:new Float32Array(N/2)}}
+function frameAt(R,f,x,a){const{re,im,mag,pitch,spec,rms}=R,P=HI-LO+1;re.fill(0);im.fill(0);let e=0;
+ for(let i=0;i<WIN;i++){const v=x[a+i]||0;re[i]=v*HANN[i];e+=v*v}
+ rms[f]=Math.sqrt(e/WIN);fft(re,im);for(let i=0;i<N/2;i++)mag[i]=Math.hypot(re[i],im[i]);
+ for(let m=0;m<P;m++){const c=440*2**((m+LO-69)/12)*N/SR,l=Math.max(1,Math.round(c*.98)),h=Math.max(l,Math.round(c*1.02));let v=0;for(let i=l;i<=h&&i<N/2;i++)v=Math.max(v,mag[i]);pitch[f*P+m]=v}
+ for(let b=0;b<BINS;b++){let v=0;const l=Math.floor(EDGES[b]),h=Math.max(l+1,Math.floor(EDGES[b+1]));for(let i=l;i<h&&i<N/2;i++)v=Math.max(v,mag[i]);spec[f*BINS+b]=Math.log1p(v*4)}}
+const fluxAt=(spec,f)=>{let s=0;for(let b=0;b<BINS;b++)s+=Math.max(0,spec[f*BINS+b]-spec[(f-1)*BINS+b]);return s};
 async function analyse(buf,given,say){
  const o=new OfflineAudioContext(1,Math.max(1,Math.ceil(buf.duration*SR)),SR),s=o.createBufferSource();s.buffer=buf;s.connect(o.destination);s.start();
  const x=(await o.startRendering()).getChannelData(0),F=Math.ceil(buf.duration*FPS)+1,P=HI-LO+1;
- const pitch=new Float32Array(F*P),spec=new Float32Array(F*BINS),rms=new Float32Array(F),flux=new Float32Array(F),re=new Float32Array(N),im=new Float32Array(N),mag=new Float32Array(N/2);
+ const R=frames(F),{spec,rms,flux}=R;
  const pk=new Float32Array(Math.ceil(x.length/55));for(let i=0;i<x.length;i++){const k=i/55|0,a=Math.abs(x[i]);if(a>pk[k])pk[k]=a}
- const edges=Array.from({length:BINS+1},(_,i)=>50*Math.pow(100,i/BINS)*N/SR);
  let clockT=performance.now();
  for(let f=0;f<F;f++){
-  re.fill(0);im.fill(0);const a=Math.round(f/FPS*SR)-WIN/2;let e=0;
-  for(let i=0;i<WIN;i++){const v=x[a+i]||0;re[i]=v*HANN[i];e+=v*v}
-  rms[f]=Math.sqrt(e/WIN);fft(re,im);for(let i=0;i<N/2;i++)mag[i]=Math.hypot(re[i],im[i]);
-  for(let m=0;m<P;m++){const c=440*2**((m+LO-69)/12)*N/SR,l=Math.max(1,Math.round(c*.98)),h=Math.max(l,Math.round(c*1.02));let v=0;for(let i=l;i<=h&&i<N/2;i++)v=Math.max(v,mag[i]);pitch[f*P+m]=v}
-  for(let b=0;b<BINS;b++){let v=0;const l=Math.floor(edges[b]),h=Math.max(l+1,Math.floor(edges[b+1]));for(let i=l;i<h&&i<N/2;i++)v=Math.max(v,mag[i]);v=Math.log1p(v*4);spec[f*BINS+b]=v;if(f)flux[f]+=Math.max(0,v-spec[(f-1)*BINS+b])}
+  frameAt(R,f,x,Math.round(f/FPS*SR)-WIN/2);
   if(performance.now()-clockT>40){say(f/F);await new Promise(r=>setTimeout(r));clockT=performance.now()}
  }
+ for(let f=1;f<F;f++)flux[f]=fluxAt(spec,f);const pitch=R.pitch;
  const norm=a=>{let m=1e-6;for(const v of a)if(v>m)m=v;for(let i=0;i<a.length;i++)a[i]/=m};norm(spec);norm(rms);norm(flux);norm(pk);
  return{buf,dur:buf.duration,F,spec,rms,flux,pk,notes:given||detect(pitch,F,P),exact:!!given,...rhythm(flux,rms,spec,F)}}
 
