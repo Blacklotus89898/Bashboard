@@ -1,4 +1,4 @@
-The fonts in this folder are unmodified subsets (Latin) from Fontsource, each under the SIL Open Font License 1.1:
+The fonts in this folder are unmodified subsets (Latin) from Fontsource or Google Fonts, each under the SIL Open Font License 1.1:
 
 Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 Copyright 2015 Google Inc. All Rights Reserved.
@@ -8,6 +8,10 @@ Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/sp
 Copyright 2019 The Tilt Project Authors (https://github.com/googlefonts/Tilt-Fonts)
 Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
 Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)
+Copyright 2021 The Mochiy Pop Project Authors (https://github.com/fontworks-fonts/Mochiy)
+Copyright (c) 2011-2012, Jovanny Lemonad (jovanny.ru), with Reserved Font Name "Russo"
+Copyright 2015 The Cormorant Project Authors (https://github.com/CatharsisFonts/Cormorant)
+Copyright (c) 2011 by Pablo Impallari (www.impallari.com), with Reserved Font Name "Kaushan Script"
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
