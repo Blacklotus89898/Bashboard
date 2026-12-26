@@ -222,7 +222,9 @@ function liveTick(){if(!live||!T.live)return;const L=live;let t=(performance.now
   T.beats=bt;T.bars=[...bar].sort((a,b)=>a-b)}
  // cuts on a bar line once the gap has passed, or a little later if no bar comes
  const lc=cuts[cuts.length-1];if(t-lc>=S.gap){const j=atOrBefore(T.bars,f);if(j>=0&&f-T.bars[j]<=2||t-lc>=S.gap*1.5)cuts.push(t)}}
-$('mic').hidden=EMBED;$('mic').onclick=()=>live?stopLive():startLive().catch(e=>{console.error(e);say('The microphone did not start.')});
+$('mic').hidden=EMBED;
+// installable and usable offline (the service worker keeps the app's own files, never songs)
+if(!EMBED&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});$('mic').onclick=()=>live?stopLive():startLive().catch(e=>{console.error(e);say('The microphone did not start.')});
 
 /* ---------- recording ---------- */
 let rec=null,recT=0,clip=null,dl=null,ext='mp4';const rm=s=>$('recmsg').textContent=s,off=()=>{$('rec').textContent='Record from here';for(const i of['song','shape','seek','len','sound'])$(i).disabled=false;if(live)liveUi(true)};

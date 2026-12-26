@@ -44,6 +44,8 @@ A demo piece shows straight away; press **Play** to hear it.
 
 ![The same kind of poster in twenty-four styles: clean print, glitch, pixel art, halftone, neon, sketchbook, blueprint, paper cut-out, cyberpunk, risograph, Swiss grid, watercolour, linocut, anime cel, racing, luxury, sumi ink, comic book, minimal, botanical, haunted, sci-fi, dot matrix and letterpress](docs/images/styles.jpg)
 
+**Install it** from the browser's address bar (Chrome, Edge, Safari's Add to Dock or Home Screen): it opens as its own app and works offline with the demo and your own files. Library songs still need the server.
+
 **Full screen** hides the controls, loops the song and remixes every few cuts.
 
 | Key | Where | Does |
