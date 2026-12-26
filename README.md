@@ -41,7 +41,7 @@ A demo piece shows straight away; press **Play** to hear it.
 4. **Mix it up** shuffles everything; Undo brings the last one back.
 5. **Save:** pick a shape (reel, post, square, wide) and record a video with sound.
 
-![The same kind of poster in nine styles: clean print, glitch, pixel, halftone, neon, sketchbook, blueprint, paper cut-out and cyberpunk](docs/images/styles.jpg)
+![The same kind of poster in thirteen styles: clean print, glitch, pixel, halftone, neon, sketchbook, blueprint, paper cut-out, cyberpunk, risograph, Swiss grid, watercolour and linocut](docs/images/styles.jpg)
 
 **Full screen** hides the controls, loops the song and remixes every few cuts.
 
