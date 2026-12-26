@@ -16,6 +16,12 @@ const LAYOUTS={
  'Control desk':[['lights',2,2,16,16],['meter',19,2,15,9],['chord',19,12,15,6],['roll',2,19,32,14],['picture',2,34,19,15],['orbit',22,34,12,15],['bars',2,50,15,9],['wave',18,50,16,9],['clock',2,60,32,3]]};
 const BACK={plain:'Plain',dots:'Dots',grid:'Grid',rays:'Rays',horizon:'Horizon',photo:'Faded picture'},COLS={a:'First',b:'Second',c:'Accent',ink:'Text',bg:'Paper'};
 let nid=1;const build=L=>L.map(([type,x,y,w,h,e])=>({id:nid++,type,x,y,w,h,kind:0,...e}));
+// each style's starter: the scheme and layout it was designed on
+const STARTERS={print:['Ice','Poster'],glitch:['Vaporwave','Poster'],pixel:['Arcade','Big type'],halftone:['Pop art','Side by side'],neon:['Synthwave','Turntable'],
+ sketch:['Butter','Control desk'],blueprint:['Lagoon','Poster'],cutout:['Tangerine','Control desk'],cyber:['Cyberpunk','Night city'],riso:['Bubblegum','Sound garden'],
+ swiss:['Newsprint','Poster'],wash:['Lagoon','Night city'],lino:['Oxide','Big type'],anime:['Bubblegum','Poster'],racing:['Midnight','On the beat'],luxury:['Noir','Poster'],
+ ink:['Newsprint','Side by side'],comic:['Pop art','Poster'],minimal:['Ice','Control desk'],nature:['Matcha','Sound garden'],haunted:['Haunted','Poster'],
+ scifi:['Starfield','Control desk'],dots:['Midnight','Turntable'],classic:['Desert','Poster']};
 let S={shape:'1080x1920',mods:build(LAYOUTS.Poster),pal:'Butter',colors:SCHEMES.Butter,style:'cutout',back:'plain',title:'SUNDAY',words:'stay a little\nnew shoes\nopen window\none more song',power:.55,gap:4};
 const size=()=>S.shape.split('x').map(Number),cols=()=>size()[0]/U,rows=()=>size()[1]/U;
 
@@ -75,7 +81,7 @@ let hov=null,hovRaf=0;function hoverTile(b){cancelAnimationFrame(hovRaf);hov=b;i
 let thumbT=0;function thumbs(){clearTimeout(thumbT);thumbT=setTimeout(()=>{if(!T)return;const A=moment(Math.min(9.5,T.dur*.4)),P=palette(S.colors);A.since=9;
  if(tab==='parts')$('tray').querySelectorAll('button').forEach(b=>tile(b,A,P));
  if(tab==='look')$('styles').querySelectorAll('button').forEach(b=>{const x=b.firstChild.getContext('2d'),k=b.dataset.s;x.drawImage(drawPart({type:'picture',id:0,kind:0,pic:4},480,300,P,k,A,.7,'thumb').cv,0,0,240,150);x.drawImage(drawPart({type:'bars',id:0,kind:0},300,150,P,k,A,.4,'thumb').cv,8,78,128,64)})},120)}
-function ui(){{const n=$('curLook');if(n)n.textContent=`Current look: ${STYLES[S.style]?.name||S.style} · ${SCHEMES[S.pal]?S.pal:'custom colours'}`}const p=palette(S.colors),e=document.documentElement.style,desk=mix(p.bg,p.a,.3),bt=contrast(p.c,p.bg)<1.5?p.ink:p.c,ink=readable(p.bg,p.ink);for(const[k,v]of Object.entries({bg:p.bg,ink,desk,deskink:readable(desk,p.ink),soft:mix(p.bg,p.a,.16),softink:readable(mix(p.bg,p.a,.16),p.ink),line:mix(p.bg,ink,.3),hot:bt,hotink:readable(bt,p.bg)}))e.setProperty('--'+k,v);document.documentElement.style.colorScheme=lum(p.bg)<.2?'dark':'light';
+function ui(){{const n=$('curLook');if(n)n.textContent=`Current look: ${STYLES[S.style]?.name||S.style} · ${SCHEMES[S.pal]?S.pal:'custom colours'}`;const b=$('starter'),st=STARTERS[S.style];if(b){b.hidden=!st;if(st)b.textContent=`Use the ${STYLES[S.style].name} starter (${st[0]}, ${st[1]})`}}const p=palette(S.colors),e=document.documentElement.style,desk=mix(p.bg,p.a,.3),bt=contrast(p.c,p.bg)<1.5?p.ink:p.c,ink=readable(p.bg,p.ink);for(const[k,v]of Object.entries({bg:p.bg,ink,desk,deskink:readable(desk,p.ink),soft:mix(p.bg,p.a,.16),softink:readable(mix(p.bg,p.a,.16),p.ink),line:mix(p.bg,ink,.3),hot:bt,hotink:readable(bt,p.bg)}))e.setProperty('--'+k,v);document.documentElement.style.colorScheme=lum(p.bg)<.2?'dark':'light';
  const[W,H]=size();$('sheet').style.setProperty('--r',W/H);
  const keepF=document.activeElement?.dataset?.id;$('edit').innerHTML=S.mods.map(m=>`<div class="m" tabindex="0" role="button" data-id="${m.id}" aria-label="${PARTS[m.type].name}" aria-pressed="${m.id===sel}" style="left:${m.x/cols()*100}%;top:${m.y/rows()*100}%;width:${m.w/cols()*100}%;height:${m.h/rows()*100}%">${m.id===sel?'<b></b>':''}</div>`).join('');if(keepF)$('edit').querySelector(`[data-id="${keepF}"]`)?.focus({preventScroll:true});
  $('undo').disabled=!hi;$('redo').disabled=hi>=hist.length-1;
@@ -137,6 +143,8 @@ $('layouts').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mods=
 $('schemes').onclick=$('seasons').onclick=e=>{const b=e.target.closest('button');if(b){S.pal=b.dataset.p;S.colors=[...SCHEMES[S.pal]];commit()}};
 $('today').onclick=()=>{S.pal=todayScheme();S.colors=[...SCHEMES[S.pal]];commit()};
 $('styles').onclick=e=>{const b=e.target.closest('button');if(b){S.style=b.dataset.s;commit()}};$('unify').onclick=()=>{S.mods.forEach(m=>delete m.style);commit()};
+// one click to the look a style was designed on; Undo brings the old arrangement back
+$('starter').onclick=()=>{const st=STARTERS[S.style];if(!st||!SCHEMES[st[0]]||!LAYOUTS[st[1]])return;S.pal=st[0];S.colors=[...SCHEMES[st[0]]];S.mods=scale(build(LAYOUTS[st[1]]),36,64,cols(),rows());sel=null;commit()};
 $('backs').onclick=e=>{const b=e.target.closest('button');if(b){S.back=b.dataset.v;commit()}};
 for(let i=0;i<5;i++){$('col'+i).oninput=e=>{S.colors=S.colors.map((c,j)=>j===i?e.target.value:c);S.pal=''};$('col'+i).onchange=()=>commit()}
 $('shape').onchange=e=>{if(rec)return;const w=cols(),h=rows();S.shape=e.target.value;S.mods=scale(S.mods,w,h,cols(),rows());commit()};
