@@ -6,6 +6,7 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches,pick=a=>a[Math
 /* layouts, on a 36 x 64 square sheet: type, x, y, w, h, extras */
 const LAYOUTS={
  'Night city':[['aurora',0,0,36,20,{back:'clear'}],['stars',0,0,36,26],['title',3,3,30,6,{kind:1}],['mandala',10,18,16,16,{back:'clear'}],['skyline',0,30,36,20,{back:'clear',kind:1}],['tunnel',2,51,12,12],['wave',15,51,19,12,{kind:2}]],
+ 'On the beat':[['tempo',2,2,32,5,{kind:2}],['lights',2,8,16,16],['tempo',19,8,15,16,{kind:1}],['roll',2,25,32,12],['picture',2,38,32,14],['tempo',2,53,16,6],['bars',19,53,15,6],['clock',2,60,32,3]],
  'Sound garden':[['title',2,3,32,5],['garden',0,9,36,18,{back:'clear'}],['bloom',2,28,16,16],['spiro',18,28,16,16],['silk',0,45,36,9],['ripple',2,55,32,8]],
  Poster:[['title',2,3,22,4],['picture',2,8,32,25],['words',4,20,24,10,{col:'bg'}],['roll',2,34,23,13],['heat',26,34,8,13],['orbit',2,48,11,11],['wave',14,48,20,11]],
  'Full picture':[['picture',0,0,36,64,{kind:1}],['blob',9,20,18,18,{kind:1}],['title',3,4,30,7,{col:'bg',kind:1}],['wave',3,51,30,8,{back:'clear',kind:2}],['clock',3,60,30,3,{col:'bg'}]],
@@ -32,8 +33,17 @@ function go(d){if(before)return;if(hist[hi+d]){hi+=d;S=JSON.parse(hist[hi]);if(!
 
 /* ---------- drawing ---------- */
 let T=null,cuts=[0];
-function makeCuts(){cuts=[0];if(!T)return;let t=S.gap;while(t<T.dur-1){let best=t,v=-1;for(let f=Math.round(t*FPS);f<(t+Math.min(1.5,S.gap*.6))*FPS&&f<T.F;f++)if(T.flux[f]>v){v=T.flux[f];best=f/FPS}cuts.push(best);t=best+S.gap}}
-function moment(t){let ci=0;while(ci<cuts.length-1&&cuts[ci+1]<=t)ci++;const f=clamp(Math.round(t*FPS),0,T.F-1);let on=0;for(let k=0;k<7;k++)on=Math.max(on,(T.flux[f-k]||0)*(1-k/7));return{T,t,f,ci,since:t-cuts[ci],on,rms:T.rms[f],act:T.notes.filter(n=>n.s<=t&&n.e>t),lo:T.lo,hi:T.hi,title:S.title,words:S.words.split('\n')}}
+let secCut=null;
+// cuts land on bar lines, every few bars and always where a new section starts
+function makeCuts(){cuts=[0];secCut=null;if(!T)return;const B=T.bars||[];if(B.length>4){const bd=(B[B.length-1]-B[0])/(B.length-1)/FPS,every=Math.max(1,Math.round(S.gap/bd)),starts=new Set((T.sections||[]).slice(1).map(s=>s.s));let k=0;
+  for(let i=1;i<B.length;i++){k++;if((starts.has(B[i])||k>=every)&&B[i]/FPS-cuts[cuts.length-1]>=Math.min(1.5,bd*.9)){cuts.push(B[i]/FPS);k=0}}secCut=new Set([...starts].map(f=>f/FPS));return}
+ let t=S.gap;while(t<T.dur-1){let best=t,v=-1;for(let f=Math.round(t*FPS);f<(t+Math.min(1.5,S.gap*.6))*FPS&&f<T.F;f++)if(T.flux[f]>v){v=T.flux[f];best=f/FPS}cuts.push(best);t=best+S.gap}}
+// where we are in the beat, the bar and the song's sections
+const atOrBefore=(a,f)=>{let lo=0,hi=a.length-1;if(!a.length||f<a[0])return-1;while(lo<hi){const m=(lo+hi+1)>>1;if(a[m]<=f)lo=m;else hi=m-1}return lo};
+function beatAt(f,t){const B=T.beats||[],i=atOrBefore(B,f),S=T.sections||[];let sec=0;while(sec<S.length-1&&S[sec+1].s<=f)sec++;const energy=S[sec]?.energy??.5;
+ if(i<0)return{bi:0,phase:0,inBar:0,kick:0,sec,energy};const nx=B[i+1]??B[i]+(B[i]-(B[i-1]??B[i]-15)),j=atOrBefore(T.bars,f),b0=j<0?0:atOrBefore(B,T.bars[j]);
+ return{bi:i,phase:clamp((f-B[i])/Math.max(1,nx-B[i])),inBar:Math.max(0,i-b0)%4,kick:Math.exp(-(t-B[i]/FPS)*8),sec,energy}}
+function moment(t){let ci=0;while(ci<cuts.length-1&&cuts[ci+1]<=t)ci++;const f=clamp(Math.round(t*FPS),0,T.F-1),bt=beatAt(f,t);let on=bt.kick*.55;for(let k=0;k<7;k++)on=Math.max(on,(T.flux[f-k]||0)*(1-k/7));return{T,t,f,ci,since:t-cuts[ci],on,...bt,rms:T.rms[f],act:T.notes.filter(n=>n.s<=t&&n.e>t),lo:T.lo,hi:T.hi,title:S.title,words:S.words.split('\n')}}
 function backdrop(P,A,W,H){g.fillStyle=P.bg;g.fillRect(0,0,W,H);g.fillStyle=g.strokeStyle=P.line;if(S.back==='dots'){g.beginPath();for(let y=15;y<H;y+=30)for(let x=15;x<W;x+=30){g.moveTo(x+3,y);g.arc(x,y,3,0,TAU)}g.fill()}
  if(S.back==='grid'){g.lineWidth=1.5;g.beginPath();for(let x=30;x<W;x+=30){g.moveTo(x,0);g.lineTo(x,H)}for(let y=30;y<H;y+=30){g.moveTo(0,y);g.lineTo(W,y)}g.stroke()}
  if(S.back==='rays'){g.fillStyle=mix(P.bg,P.a,.22);const R=W+H;for(let i=0;i<14;i++){const a=i/14*TAU+A.t*.05;g.beginPath();g.moveTo(W/2,H*.45);g.arc(W/2,H*.45,R,a,a+TAU/28);g.fill()}}
@@ -116,7 +126,8 @@ function stir(){root.classList.remove('calm');clearTimeout(wake);wake=setTimeout
 function showOn(){if(before||rec)return;before=JSON.stringify(S);sel=null;root.classList.add('show');mixedAt=0;{const c=document.getElementById('card');c.textContent=S.title||'';c.classList.remove('go');void c.offsetWidth;if(S.title)c.classList.add('go')}fitShow();stir();root.requestFullscreen?.().catch(()=>{})}
 function showOff(){if(!before)return;S=JSON.parse(before);before=null;clearTimeout(wake);root.classList.remove('show','calm');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});makeCuts();fields();ui()}
 function remix(){mixLayout();mixColour();mixStyle();S.back=pick(Object.keys(BACK));ui()}
-hooks.cut=n=>{if(before&&$('keepmix').checked&&Math.abs(n-mixedAt)>=4){mixedAt=n;remix()}};
+// full screen remixes when the song moves to a new section (or every few cuts when it has none)
+hooks.cut=n=>{if(before&&$('keepmix').checked&&(secCut?.has(cuts[n])||Math.abs(n-mixedAt)>=(secCut?.size?8:4))){mixedAt=n;remix()}};
 $('full').onclick=showOn;$('leave').onclick=showOff;$('remix').onclick=remix;
 addEventListener('resize',()=>before&&fitShow());for(const e of['pointermove','pointerdown','keydown'])addEventListener(e,()=>before&&stir());
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)showOff()});
