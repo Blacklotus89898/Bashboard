@@ -6,6 +6,7 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches,pick=a=>a[Math
 /* layouts, on a 36 x 64 square sheet: type, x, y, w, h, extras */
 const LAYOUTS={
  'Night city':[['aurora',0,0,36,20,{back:'clear'}],['stars',0,0,36,26],['title',3,3,30,6,{kind:1}],['mandala',10,18,16,16,{back:'clear'}],['skyline',0,30,36,20,{back:'clear',kind:1}],['tunnel',2,51,12,12],['wave',15,51,19,12,{kind:2}]],
+ 'Sound garden':[['title',2,3,32,5],['garden',0,9,36,18,{back:'clear'}],['bloom',2,28,16,16],['spiro',18,28,16,16],['silk',0,45,36,9],['ripple',2,55,32,8]],
  Poster:[['title',2,3,22,4],['picture',2,8,32,25],['words',4,20,24,10,{col:'bg'}],['roll',2,34,23,13],['heat',26,34,8,13],['orbit',2,48,11,11],['wave',14,48,20,11]],
  'Full picture':[['picture',0,0,36,64,{kind:1}],['blob',9,20,18,18,{kind:1}],['title',3,4,30,7,{col:'bg',kind:1}],['wave',3,51,30,8,{back:'clear',kind:2}],['clock',3,60,30,3,{col:'bg'}]],
  'Big type':[['title',2,2,32,26,{kind:2}],['picture',16,22,18,24],['burst',4,18,28,28],['words',2,46,32,10],['bars',2,57,32,6,{kind:1}]],
