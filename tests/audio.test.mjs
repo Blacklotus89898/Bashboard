@@ -6,7 +6,7 @@ import vm from 'node:vm';
 
 const any = new Proxy(function () {}, {get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : any), apply: () => any, set: () => true});
 const src = readFileSync(new URL('../web/audio.js', import.meta.url), 'utf8').replace(/^let scenes=.*$/m, 'let scenes=[];');
-const A = vm.runInNewContext(src + ';({parseMidi,fft,detect,demoNotes,rhythm,N,FPS,LO,HI,BINS})', {document: {createElement: () => any}, performance, setTimeout, console});
+const A = vm.runInNewContext(src + ';({parseMidi,fft,detect,demoNotes,rhythm,frames,frameAt,N,FPS,LO,HI,BINS,SR,WIN})', {document: {createElement: () => any}, performance, setTimeout, console});
 const bytes = (...a) => new Uint8Array(a.flat()).buffer;
 const head = (tracks, div) => [77, 84, 104, 100, 0, 0, 0, 6, 0, 1, 0, tracks, div >> 8, div & 255];
 const track = d => [77, 84, 114, 107, 0, 0, d.length >> 8, d.length & 255, ...d];
@@ -62,4 +62,12 @@ test('marks a section where the sound changes', () => {
   assert.ok(r.sections.length >= 2);
   assert.ok(r.sections.some(s => Math.abs(s.s - F / 2) <= per * 4), JSON.stringify(r.sections.map(s => s.s)));
   assert.ok(r.sections.at(-1).energy > r.sections[0].energy);
+});
+
+test('one frame of analysis puts a tone on its pitch row', () => {
+  const R = A.frames(1), x = Float32Array.from({length: A.WIN}, (_, i) => Math.sin(2 * Math.PI * 440 * i / A.SR) * .5), P = A.HI - A.LO + 1;
+  A.frameAt(R, 0, x, 0);
+  const row = Array.from(R.pitch.slice(0, P));
+  assert.equal(row.indexOf(Math.max(...row)) + A.LO, 69); // A4
+  assert.ok(Math.abs(R.rms[0] - .5 / Math.sqrt(2)) < .02);
 });

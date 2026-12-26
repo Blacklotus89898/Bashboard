@@ -33,7 +33,8 @@ A demo piece shows straight away; press **Play** to hear it.
 
 ![The studio: a poster with a picture, piano roll, heat strip, orbit and waveform on the left, and the tray of parts on the right](docs/images/studio.png)
 
-1. **Media:** add a song (MP3, WAV, M4A, FLAC, OGG), an MP4 or WebM, or a MIDI file. A video plays
+1. **Media:** add a song (MP3, WAV, M4A, FLAC, OGG), an MP4 or WebM, or a MIDI file, or press
+   **Listen to the room** to show music playing near the microphone (HTTPS only; nothing leaves the browser). A video plays
    its own sound and becomes the poster's picture. Add your own pictures too.
 2. **Parts:** tap one or drag it onto the poster. Drag to move, pull the corner to resize, overlap
    them as you like. There are 29, each with a few versions. Cuts land on bar lines and full screen remixes when the song moves to a new part (the **Tempo** part shows the beat, BPM and sections).

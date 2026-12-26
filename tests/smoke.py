@@ -1,4 +1,4 @@
-"""Opens the app in a real browser: every part in every style, full screen, a song, and the library."""
+"""Opens the app in a real browser: every part in every style, full screen, a song, the library, and the microphone."""
 import os
 import subprocess
 import sys
@@ -40,12 +40,16 @@ def main():
             until("document.getElementById('msg').textContent.includes('demo piece, silent')")
             styles = page.evaluate("Object.keys(STYLES)")
             versions = page.evaluate("Object.keys(PARTS).flatMap(type => PARTS[type].kinds.map((_, kind) => ({type, kind})))")
-            for s in styles:
-                for i in range(0, len(versions), 30):  # a poster holds 30 parts
-                    page.evaluate("""([s, some]) => {const l = Bash.look(); l.style = s;
-                        l.mods = some.map((m, i) => ({...m, x: i % 6 * 6, y: Math.floor(i / 6) * 12, w: 6, h: 12})); Bash.setLook(l)}""",
-                                  [s, versions[i:i + 30]])
-                    page.wait_for_timeout(200)
+
+            def every_part():
+                for s in styles:
+                    for i in range(0, len(versions), 30):  # a poster holds 30 parts
+                        page.evaluate("""([s, some]) => {const l = Bash.look(); l.style = s;
+                            l.mods = some.map((m, i) => ({...m, x: i % 6 * 6, y: Math.floor(i / 6) * 12, w: 6, h: 12})); Bash.setLook(l)}""",
+                                      [s, versions[i:i + 30]])
+                        page.wait_for_timeout(200)
+
+            every_part()
             page.click("#full")
             page.keyboard.press("m")
             page.wait_for_timeout(500)
@@ -58,6 +62,25 @@ def main():
             until("Bash.isPlaying()")
             page.goto(f"http://localhost:{PORT}/embed")
             until("document.querySelector('#pickT option')?.value === 'tone.wav'")
+            b.close()
+
+            # the microphone, with Chrome's fake device (a beep) standing in for the room
+            b = p.chromium.launch(channel=os.environ.get("CHANNEL"), args=[
+                "--no-proxy-server", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"])
+            page = b.new_page(viewport={"width": 1280, "height": 800})
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+            page.goto(f"http://localhost:{PORT}/")
+            until("document.getElementById('msg').textContent.includes('demo piece, silent')")
+            page.click("[data-t=media]")
+            page.click("#mic")
+            until("document.getElementById('msg').textContent.startsWith('Listening')")
+            page.wait_for_timeout(9000)  # long enough for notes and a tempo pass
+            every_part()
+            assert page.evaluate("document.getElementById('seek').disabled")
+            page.click("#mic")
+            until("document.getElementById('msg').textContent.includes('Stopped listening')")
+            assert not page.evaluate("document.getElementById('seek').disabled")
             b.close()
     finally:
         srv.terminate()

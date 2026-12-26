@@ -39,7 +39,8 @@ Plain scripts that share globals, loaded in that order. No bundler, no framework
 
 - **No dependencies and no build step.** Standard library on the server, plain JavaScript in the page.
 - **Nothing loads from another server.** The content security policy enforces it; don't loosen it.
-- **Everything drawn is a function of the time in the song** (analysis runs once, before playing).
+- **Everything drawn from a file is a function of the time in the song** (analysis runs once, before playing).
+  The microphone is the one live track (ADR 0002): it fills the same arrays frame by frame through `frameAt`.
   Randomness comes from `rng(seed)`, so a frame looks the same when you seek back to it.
 - **`/api/edit/` is the login boundary.** The gateway's rule matches that literal path, so the server
   compares the path as sent, never decoded or tidied. Every change goes under it, needs

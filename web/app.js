@@ -35,7 +35,7 @@ function go(d){if(before)return;if(hist[hi+d]){hi+=d;S=JSON.parse(hist[hi]);if(!
 let T=null,cuts=[0];
 let secCut=null;
 // cuts land on bar lines, every few bars and always where a new section starts
-function makeCuts(){cuts=[0];secCut=null;if(!T)return;const B=T.bars||[];if(B.length>4){const bd=(B[B.length-1]-B[0])/(B.length-1)/FPS,every=Math.max(1,Math.round(S.gap/bd)),starts=new Set((T.sections||[]).slice(1).map(s=>s.s));let k=0;
+function makeCuts(){cuts=[0];secCut=null;if(!T||T.live)return;const B=T.bars||[];if(B.length>4){const bd=(B[B.length-1]-B[0])/(B.length-1)/FPS,every=Math.max(1,Math.round(S.gap/bd)),starts=new Set((T.sections||[]).slice(1).map(s=>s.s));let k=0;
   for(let i=1;i<B.length;i++){k++;if((starts.has(B[i])||k>=every)&&B[i]/FPS-cuts[cuts.length-1]>=Math.min(1.5,bd*.9)){cuts.push(B[i]/FPS);k=0}}secCut=new Set([...starts].map(f=>f/FPS));return}
  let t=S.gap;while(t<T.dur-1){let best=t,v=-1;for(let f=Math.round(t*FPS);f<(t+Math.min(1.5,S.gap*.6))*FPS&&f<T.F;f++)if(T.flux[f]>v){v=T.flux[f];best=f/FPS}cuts.push(best);t=best+S.gap}}
 // where we are in the beat, the bar and the song's sections
@@ -54,7 +54,7 @@ function backdrop(P,A,W,H){g.fillStyle=P.bg;g.fillRect(0,0,W,H);g.fillStyle=g.st
 function frame(){const[W,H]=size();if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}if(!T)return;const t=now(),A=moment(t);{const pz=Math.round(clamp(A.rms*1.8)*20)/20;if(pz!==pulse){pulse=pz;(sheetEl||=document.getElementById('sheet')).style.setProperty('--pulse',pz)}}if(A.ci!==cutNow){cutNow=A.ci;hooks.cut?.(A.ci)}const P0=palette(S.colors);g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;backdrop(stylePal(P0,S.style),A,W,H);
  for(const m of S.mods){const r=drawPart(m,m.w*U,m.h*U,P0,S.style,A,S.power,'p'+m.id),x=m.x*U,y=m.y*U;place(g,r,x,y)}
  if(document.activeElement!==$('seek'))$('seek').value=t/T.dur*1000;$('clock').textContent=mm(t)+' / '+mm(T.dur)}
-let cutNow=0,bad=0,last=0,pulse=-1,sheetEl=null;function loop(q=0){requestAnimationFrame(loop);if(EMBED&&q-last<31)return;last=q;try{follow();frame()}catch(e){if(bad++<3)console.error(e)}}
+let cutNow=0,bad=0,last=0,pulse=-1,sheetEl=null;function loop(q=0){requestAnimationFrame(loop);if(EMBED&&q-last<31)return;last=q;try{follow();liveTick();frame()}catch(e){if(bad++<3)console.error(e)}}
 // a video that is also the song runs in step with it
 function follow(){for(const s of scenes)if(s.sync&&T){const v=s.el,t=Math.min(now(),v.duration||0),go=playing||(idle&&!still);if(go&&v.paused&&!v.ended)v.play().catch(()=>{});if(!go&&!v.paused)v.pause();if(!v.seeking&&Math.abs(v.currentTime-t)>(go?.25:.08))v.currentTime=t}}
 
@@ -152,11 +152,11 @@ $('paste').onclick=()=>{let o=null;try{o=valid(JSON.parse($('code').value))}catc
 
 /* ---------- music ---------- */
 let ac=null,out=null,recDest=null,src=null,playing=false,t0=0,pos=0,idle=true,idle0=performance.now(),job=0;
-function now(){if(!T)return 0;if(playing)return clamp(pos+Math.max(0,ac.currentTime-t0),0,T.dur);if(idle)return still?8:(6+(performance.now()-idle0)/1000)%T.dur;return pos}
+function now(){if(!T)return 0;if(live)return(performance.now()-live.t0)/1000;if(playing)return clamp(pos+Math.max(0,ac.currentTime-t0),0,T.dur);if(idle)return still?8:(6+(performance.now()-idle0)/1000)%T.dur;return pos}
 function ensure(){if(!ac){ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.connect(ac.destination);recDest=ac.createMediaStreamDestination();out.connect(recDest)}return ac.resume()}
-function halt(){if(playing)pos=now();playing=false;if(src){src.onended=null;try{src.stop()}catch{}src=null}$('play').textContent='Play'}
+function halt(){if(playing)pos=now();playing=false;if(src){src.onended=null;try{src.stop()}catch{}src=null}$('play').textContent=live?'Stop':'Play'}
 async function start(){if(!T)return;await ensure();if(idle)pos=0;idle=false;if(pos>=T.dur-.05)pos=0;src=ac.createBufferSource();src.buffer=T.buf;src.connect(out);t0=ac.currentTime+.03;src.start(t0,pos);playing=true;$('play').textContent='Pause';src.onended=()=>{halt();pos=0;if(rec)endRec();else if(before)start();else hooks.end?.()}}
-function setTrack(tr){halt();tr.lo=127;tr.hi=0;for(const n of tr.notes){tr.lo=Math.min(tr.lo,n.m);tr.hi=Math.max(tr.hi,n.m)}if(tr.lo>tr.hi){tr.lo=50;tr.hi=82}tr.lo-=2;tr.hi+=2;T=tr;pos=0;idle=true;idle0=performance.now();makeCuts();thumbs();if(!T.of){$('sound').value='orig';$('sound').disabled=T.exact||!T.notes.length;$('midi').disabled=!T.notes.length}}
+function setTrack(tr){stopLive(false);halt();tr.lo=127;tr.hi=0;for(const n of tr.notes){tr.lo=Math.min(tr.lo,n.m);tr.hi=Math.max(tr.hi,n.m)}if(tr.lo>tr.hi){tr.lo=50;tr.hi=82}tr.lo-=2;tr.hi+=2;T=tr;pos=0;idle=true;idle0=performance.now();makeCuts();thumbs();if(!T.of){$('sound').value='orig';$('sound').disabled=T.exact||!T.notes.length;$('midi').disabled=!T.notes.length}}
 const stock=scenes,isVid=f=>/^video\//.test(f.type)||/\.(mp4|m4v|mov|webm|mkv)$/i.test(f.name),isMidi=f=>/\.midi?$/i.test(f.name)||/midi/.test(f.type);
 async function openVideo(f){const v=document.createElement('video');v.muted=v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(f);await new Promise((a,b)=>{v.onloadeddata=a;v.onerror=()=>b(Error('no picture'));setTimeout(()=>b(Error('slow')),20000)});return{el:v,w:v.videoWidth,h:v.videoHeight}}
 let mine=null; // the pictures to go back to after a video
@@ -167,7 +167,7 @@ async function loadSong(f){if(rec)return false;const id=++job;if(f.size>6e8){say
   if(b.duration>1800){say(f.name+' is longer than 30 minutes. Try a shorter file.');return false}if(isVid(f))try{clip=await openVideo(f)}catch{}tr=await analyse(b,null,pc)}
  if(id!==job)return false;dropSync();if(clip?.w){mine=ownScenes?scenes:null;scenes=[{...clip,sync:true}];ownScenes=true}tr.name=f.name;setTrack(tr);ui();say(f.name+' is ready. Press Play.');return true}catch(e){console.error(e);if(id===job)say('Could not read '+f.name+'. Try MP4, MP3, WAV or a .mid file.');return false}}
 // the notes heard in a song, played on the built-in piano
-async function useSound(k){if(!T||rec)return;const id=++job,was=playing,at=idle?0:now(),orig=T.of||T;halt();if(k==='orig')T=orig;else{if(!orig.piano){say('Turning '+(orig.name||'the song')+' into piano…');const tr=await analyse(await synth(orig.notes),orig.notes,()=>{});if(id!==job)return;tr.of=orig;tr.lo=orig.lo;tr.hi=orig.hi;orig.piano=tr}T=orig.piano}
+async function useSound(k){if(!T||rec||live)return;const id=++job,was=playing,at=idle?0:now(),orig=T.of||T;halt();if(k==='orig')T=orig;else{if(!orig.piano){say('Turning '+(orig.name||'the song')+' into piano…');const tr=await analyse(await synth(orig.notes),orig.notes,()=>{});if(id!==job)return;tr.of=orig;tr.lo=orig.lo;tr.hi=orig.hi;orig.piano=tr}T=orig.piano}
  idle=false;pos=Math.min(at,T.dur-.1);makeCuts();say(k==='orig'?'Playing the original sound.':'Playing the notes on piano. They are picked out by ear, so expect some wrong ones.');if(was)start()}
 $('sound').onchange=e=>useSound(e.target.value).catch(x=>{console.error(x);say('Could not make the piano version.')});
 function writeMidi(notes){const v=n=>{const o=[n&127];while(n>>=7)o.unshift(n&127|128);return o},ev=[];for(const n of notes){ev.push([Math.round(n.s*960),1,n.m,Math.round(clamp(n.v)*110)+16]);ev.push([Math.max(Math.round(n.s*960)+1,Math.round(n.e*960)),0,n.m,0])}ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const d=[0,255,81,3,7,161,32];let t=0;for(const[at,on,m,vel]of ev){d.push(...v(at-t),on?144:128,m,vel);t=at}d.push(0,255,47,0);const L=d.length;return new Uint8Array([77,84,104,100,0,0,0,6,0,0,0,1,1,224,77,84,114,107,L>>>24,L>>>16&255,L>>>8&255,L&255,...d])}
@@ -177,14 +177,51 @@ async function loadPics(fs){const got=[];for(const f of fs){const url=URL.create
  if(got.length){if(scenes.some(s=>s.sync)&&mine)mine=mine.concat(got);scenes=ownScenes?scenes.concat(got):got;ownScenes=true;say(scenes.length+(scenes.length===1?' picture':' pictures')+' in the mix.');ui()}}
 $('song').onchange=e=>{if(e.target.files[0])loadSong(e.target.files[0]);e.target.value=''};$('pics').onchange=e=>{loadPics([...e.target.files]);e.target.value=''};
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();const p=[];for(const f of e.dataTransfer?.files||[])/^image\//.test(f.type)?p.push(f):loadSong(f);if(p.length)loadPics(p)});
-$('play').onclick=()=>rec?endRec():playing?halt():start();$('seek').oninput=e=>{if(!T||rec)return;const w=playing;halt();idle=false;pos=e.target.value/1000*T.dur;if(w)start()};$('seek').onchange=e=>e.target.blur();
+$('play').onclick=()=>rec?endRec():live?stopLive():playing?halt():start();$('seek').oninput=e=>{if(!T||rec)return;const w=playing;halt();idle=false;pos=e.target.value/1000*T.dur;if(w)start()};$('seek').onchange=e=>e.target.blur();
+
+/* ---------- microphone: a track that grows while it listens (ADR 0002) ---------- */
+// Nothing from the microphone goes to the speakers: it feeds an analyser, which ends in a silent gain.
+let live=null;const LIVE_S=600,PKR=SR/55;
+function liveTrack(){return{...frames(FPS*LIVE_S),live:true,name:'microphone',dur:.1,F:1,raw:new Float32Array(FPS*LIVE_S),pkAll:new Float32Array(Math.ceil(LIVE_S*PKR)+8),pk:new Float32Array(1),notes:[],exact:false,bpm:0,beats:[],bars:[],sections:[{s:0,e:1,energy:.5}],lo:45,hi:86}}
+function liveUi(on){$('mic').textContent=on?'Stop listening':'Listen to the room';$('play').textContent=on?'Stop':'Play';for(const i of['seek','sound','midi'])$(i).disabled=on}
+async function startLive(){if(rec||live)return;if(!navigator.mediaDevices?.getUserMedia)return say('The microphone works only over HTTPS. Open Bashboard at its https:// address.');
+ const id=++job;let st;try{await ensure();st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+ catch(e){if(id===job)say(e?.name==='NotAllowedError'?'Bashboard was not allowed to use the microphone. Allow it in the address bar, then try again.':'No microphone was found.');return}
+ if(id!==job||live){st.getTracks().forEach(t=>t.stop());return}
+ halt();const src=ac.createMediaStreamSource(st),an=ac.createAnalyser(),mute=ac.createGain();an.fftSize=32768;an.smoothingTimeConstant=0;mute.gain.value=0;src.connect(an);an.connect(mute);mute.connect(ac.destination);
+ live={st,src,an,mute,prev:T,t0:performance.now(),buf:new Float32Array(an.fftSize),x:new Float32Array(WIN)};liveReset();idle=false;pos=0;liveUi(true);say('Listening. Play some music near the microphone.')}
+function liveReset(){Object.assign(live,{t0:performance.now(),n:0,pki:0,nn:30,nr:FPS*8,pS:2,pR:.02,pF:.5});T=liveTrack();makeCuts()}
+function stopLive(back=true){if(!live)return;if(rec)endRec();const L=live;live=null;L.st.getTracks().forEach(t=>t.stop());try{L.src.disconnect();L.an.disconnect();L.mute.disconnect()}catch{}
+ liveUi(false);if(back&&L.prev){setTrack(L.prev);say('Stopped listening.')}}
+// one step per drawn frame: newest sound in, normalised by peaks that fade slowly, so a quiet room stays quiet
+function liveTick(){if(!live||!T.live)return;const L=live;let t=(performance.now()-L.t0)/1000;if(t>=LIVE_S){liveReset();t=0}
+ const f=Math.floor(t*FPS);if(f<L.n)return;const P=HI-LO+1,B=L.buf,n=B.length,r=ac.sampleRate/SR,x=L.x;L.an.getFloatTimeDomainData(B);
+ for(let i=0;i<WIN;i++){const c=n-(WIN-i)*r;let s=0,k=0;for(let j=Math.max(0,Math.floor(c));j<c+r&&j<n;j++){s+=B[j];k++}x[i]=k?s/k:0}
+ let pk=0;for(let j=Math.max(0,n-Math.round(ac.sampleRate/FPS));j<n;j++)pk=Math.max(pk,Math.abs(B[j]));
+ frameAt(T,f,x,0);T.raw[f]=T.rms[f];let mx=0;for(let b=0;b<BINS;b++)mx=Math.max(mx,T.spec[f*BINS+b]);
+ L.pS=Math.max(L.pS*.9995,mx,2);L.pR=Math.max(L.pR*.9995,T.rms[f],.02);for(let b=0;b<BINS;b++)T.spec[f*BINS+b]/=L.pS;T.rms[f]=Math.min(1,T.rms[f]/L.pR);
+ for(let g=L.n;g<f;g++){T.spec.copyWithin(g*BINS,f*BINS,(f+1)*BINS);T.pitch.copyWithin(g*P,f*P,(f+1)*P);T.rms[g]=T.rms[f];T.raw[g]=T.raw[f]} // frames the screen skipped
+ for(let g=Math.max(1,L.n);g<=f;g++){const v=fluxAt(T.spec,g);L.pF=Math.max(L.pF*.999,v,.5);T.flux[g]=v/L.pF}
+ const pe=Math.min(T.pkAll.length,Math.floor(t*PKR)+1);T.pkAll.fill(Math.min(1,pk/Math.max(L.pR*1.4,.05)),L.pki,pe);L.pki=pe;
+ L.n=f+1;T.F=T.sections[0].e=L.n;T.dur=Math.max(.1,t);T.pk=T.pkAll.subarray(0,Math.max(1,pe));
+ // notes from the last 4 s, twice a second; silence makes none
+ if(L.n>=L.nn){L.nn=L.n+15;const w=Math.min(L.n,FPS*4),s0=L.n-w,at=s0/FPS;let loud=0;for(let g=s0;g<L.n;g++)loud=Math.max(loud,T.raw[g]);
+  const fresh=loud>.01?detect(T.pitch.subarray(s0*P,L.n*P),w,P).map(q=>({...q,s:q.s+at,e:q.e+at})):[];T.notes=T.notes.filter(q=>q.s<at).concat(fresh)}
+ // tempo from the last 20 s every 2 s; beats are carried 3 s ahead so the lights keep time between updates
+ if(L.n>=L.nr){L.nr=L.n+FPS*2;const w=Math.min(L.n,FPS*20),s0=L.n-w,R=rhythm(T.flux.subarray(s0,L.n),T.rms.subarray(s0,L.n),T.spec.subarray(s0*BINS,L.n*BINS),w);
+  T.bpm=R.bpm;const bt=R.beats.map(b=>b+s0),bar=new Set(R.bars.filter(b=>R.beats.includes(b)).map(b=>b+s0));
+  if(bt.length>3){const per=(bt[bt.length-1]-bt[0])/(bt.length-1);let k=bt.length-1;while(bt[bt.length-1]<L.n+FPS*3){const nb=Math.round(bt[k]+per*(bt.length-k));if(bar.has(bt[bt.length-4]))bar.add(nb);bt.push(nb)}}
+  T.beats=bt;T.bars=[...bar].sort((a,b)=>a-b)}
+ // cuts on a bar line once the gap has passed, or a little later if no bar comes
+ const lc=cuts[cuts.length-1];if(t-lc>=S.gap){const j=atOrBefore(T.bars,f);if(j>=0&&f-T.bars[j]<=2||t-lc>=S.gap*1.5)cuts.push(t)}}
+$('mic').hidden=EMBED;$('mic').onclick=()=>live?stopLive():startLive().catch(e=>{console.error(e);say('The microphone did not start.')});
 
 /* ---------- recording ---------- */
-let rec=null,recT=0,clip=null,dl=null,ext='mp4';const rm=s=>$('recmsg').textContent=s,off=()=>{$('rec').textContent='Record from here';for(const i of['song','shape','seek','len','sound'])$(i).disabled=false};
+let rec=null,recT=0,clip=null,dl=null,ext='mp4';const rm=s=>$('recmsg').textContent=s,off=()=>{$('rec').textContent='Record from here';for(const i of['song','shape','seek','len','sound'])$(i).disabled=false;if(live)liveUi(true)};
 async function beginRec(){if(!T)return;const type=window.MediaRecorder&&['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!type||!cv.captureStream)return rm('This browser cannot record. Use your screen recorder instead.');
- try{halt();await ensure();const st=cv.captureStream(30),parts=[];recDest.stream.getAudioTracks().forEach(a=>st.addTrack(a));rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:1e7,audioBitsPerSecond:192000});rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
+ try{halt();await ensure();const st=cv.captureStream(30),parts=[];(live?live.st:recDest.stream).getAudioTracks().forEach(a=>st.addTrack(a));rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:1e7,audioBitsPerSecond:192000});rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
  rec.onstop=()=>{clip=new Blob(parts,{type:type.split(';')[0]});ext=type.includes('mp4')?'mp4':'webm';rec=null;off();rm(`Ready: ${ext.toUpperCase()}, ${(clip.size/1048576).toFixed(1)} MB.`+(ext==='webm'?' Instagram wants MP4, so convert it first or record in current Chrome or Safari.':'')+(dl?'':' Saving is not available in this view.'));$('save').hidden=!dl};
- for(const i of['song','shape','seek','len','sound'])$(i).disabled=true;$('save').hidden=true;$('rec').textContent='Stop recording';rm('Recording…');rec.start(1000);await start();if(+$('len').value)recT=setTimeout(endRec,$('len').value*1000+60)}catch(e){console.error(e);rec=null;off();rm('Recording did not start in this browser.')}}
+ for(const i of['song','shape','seek','len','sound'])$(i).disabled=true;$('save').hidden=true;$('rec').textContent='Stop recording';rm('Recording…');rec.start(1000);if(!live)await start();if(+$('len').value)recT=setTimeout(endRec,$('len').value*1000+60)}catch(e){console.error(e);rec=null;off();rm('Recording did not start in this browser.')}}
 function endRec(){clearTimeout(recT);if(rec&&rec.state!=='inactive')rec.stop();halt()}
 $('rec').onclick=()=>rec?endRec():beginRec();
 const fname=e=>((S.title||'bashboard').replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'bashboard')+'.'+e;
