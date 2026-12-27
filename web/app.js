@@ -232,7 +232,8 @@ $('mic').hidden=EMBED;
 // the server lists in GAME_ORIGINS count. Silence for 3 s brings the song back. Stopping by hand waits
 // for the game to go quiet before following it again.
 const GAME_FROM=(document.querySelector('meta[name="game-origins"]')?.content||'').split(/\s+/).filter(Boolean);let game=null,gameOff=0;
-addEventListener('message',e=>{if(!GAME_FROM.includes(e.origin))return;const m=readGame(e.data);if(!m)return;const ms=performance.now();
+const answered=new WeakSet();addEventListener('message',e=>{if(!GAME_FROM.includes(e.origin))return;const m=readGame(e.data);if(!m)return;if(e.source&&!answered.has(e.source)){answered.add(e.source);e.source.postMessage({type:'bashboard-ready'},e.origin)} // the game shows a framed poster only after this
+const ms=performance.now();
  if(!game){if(gameOff&&ms-gameOff<3000){gameOff=ms;return}if(rec||live)return;startGame()}game.last=m;game.seen=ms});
 function gameUi(on){$('play').textContent=on?'Stop':'Play';for(const i of['seek','sound','midi'])$(i).disabled=on}
 function startGame(){halt();gameOff=0;game={keep:T};gameReset();idle=false;pos=0;gameUi(true);say('Following Backbeat.')}

@@ -9,7 +9,7 @@ const get=async()=>{const r=await fetch('api/library',{cache:'no-store'});if(!r.
 const fetchFile=async f=>{const r=await fetch(url(f.name));if(!r.ok)throw Error('file '+r.status);return new File([await r.blob()],f.name,{type:f.type})};
 const songs=()=>lib.files.filter(f=>f.kind!=='picture');
 
-if(embed&&q.has('bare')){document.documentElement.classList.add('bare');addEventListener('resize',()=>B.fit());B.fit()} // only the poster, for Backbeat's Mix & Bash
+if(embed&&q.has('bare')){document.documentElement.classList.add('bare');if(parent!==window){let o='';try{o=new URL(document.referrer).origin}catch{}if((document.querySelector('meta[name="game-origins"]')?.content||'').split(/\s+/).includes(o))parent.postMessage({type:'bashboard-ready'},o)}addEventListener('resize',()=>B.fit());B.fit()} // only the poster, for Backbeat's Mix & Bash
 if(embed){
  const pickT=el('select',{id:'pickT',ariaLabel:'Song'}),next=el('button',{id:'next',textContent:'Next'}),open=el('a',{href:'./',target:'_blank',rel:'noopener',textContent:'Open studio'}),st=el('p',{id:'st',role:'status'});
  document.querySelector('.stage').append(el('div',{className:'bar'},pickT,next,open),st);B.hooks.say=s=>st.textContent=s;

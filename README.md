@@ -89,6 +89,9 @@ carry no sound and nothing is stored. Details: [ADR 0003](docs/adr/0003-live-gam
 
 `/embed?bare` shows only the poster, turned wide or tall to fit its frame: Backbeat's **Mix & Bash**
 puts it behind its stage. That needs the arcade's address in `FRAME_ANCESTORS`.
+Bashboard tells the game it is there with one `{type: 'bashboard-ready'}` message (from a framed
+`?bare` page as it loads, otherwise in answer to the first game message), sent only to a
+`GAME_ORIGINS` address; until then the game keeps the poster hidden.
 
 ## Settings
 
