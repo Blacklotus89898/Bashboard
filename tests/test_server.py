@@ -6,7 +6,8 @@ import tempfile
 import threading
 import unittest
 
-os.environ.update(DATA_DIR=tempfile.mkdtemp(), MAX_FILE_MB="1", MAX_TOTAL_MB="2")
+os.environ.update(DATA_DIR=tempfile.mkdtemp(), MAX_FILE_MB="1", MAX_TOTAL_MB="2",
+                  GAME_ORIGINS="https://a.example http://b:5199 javascript:x \"><b>")
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "bashboard"))
 import server  # noqa: E402
 
@@ -40,6 +41,12 @@ class ServerTest(unittest.TestCase):
         for p in ("/", "/embed", "/app.js", "/library.js", "/fonts.css", "/fonts/anton.woff2", "/icon.svg", "/app.webmanifest", "/health", "/metrics"):
             self.assertEqual(self.call("GET", p)[0], 200, p)
         self.assertIn(b'class="embed"', self.call("GET", "/embed")[1])
+
+    def test_game_origins(self):
+        for p in ("/", "/embed"):
+            self.assertIn(b'<meta name="game-origins" content="https://a.example http://b:5199">', self.call("GET", p)[1], p)
+        self.assertEqual(server.game_origins(""), [])
+        self.assertEqual(server.game_origins(" http://x:1  ftp://y https://z.io/path "), ["http://x:1"])
 
     def test_offline_copy(self):
         code, body = self.call("GET", "/sw.js")

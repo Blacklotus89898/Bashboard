@@ -15,7 +15,7 @@ Read first: `README.md`, then `docs/adr/0001-browser-does-the-work.md` before an
 ```bash
 DATA_DIR=./data OPEN_EDIT=1 python3 bashboard/server.py   # http://localhost:8080
 python3 -m unittest discover -s tests                     # server
-node --test tests/audio.test.mjs tests/themes.test.mjs   # MIDI, FFT, note finding, schemes
+node --test tests/audio.test.mjs tests/themes.test.mjs tests/game.test.mjs   # MIDI, FFT, notes, schemes, game track
 python3 tests/smoke.py                                    # real browser (pip install playwright)
 python3 tests/visual.py                                   # every style against tests/visual.json (--update after an intended change)
 python3 scripts/screenshots.py                            # refresh docs/images after a visible change
@@ -27,6 +27,7 @@ python3 scripts/screenshots.py                            # refresh docs/images 
 
 ```
 web/audio.js     shared helpers, built-in pictures, analysis, piano, MIDI, demo piece
+web/game.js      live game source: Backbeat messages into a track (ADR 0003)
 web/parts.js     SCHEMES, STYLES, PARTS, and finish() (what a style does to a drawn part)
 web/app.js       studio state S, undo, dragging, playback, full screen, recording; window.Bash
 web/library.js   server library tab and /embed; talks to the app only through window.Bash
@@ -41,7 +42,7 @@ Plain scripts that share globals, loaded in that order. No bundler, no framework
 - **No dependencies and no build step.** Standard library on the server, plain JavaScript in the page.
 - **Nothing loads from another server.** The content security policy enforces it; don't loosen it.
 - **Everything drawn from a file is a function of the time in the song** (analysis runs once, before playing).
-  The microphone is the one live track (ADR 0002): it fills the same arrays frame by frame through `frameAt`.
+  The microphone (ADR 0002) and a game's messages (ADR 0003, `web/game.js`, only from `GAME_ORIGINS`) are the two live tracks: they fill the same arrays frame by frame.
   Randomness comes from `rng(seed)`, so a frame looks the same when you seek back to it.
 - **`/api/edit/` is the login boundary.** The gateway's rule matches that literal path, so the server
   compares the path as sent, never decoded or tidied. Every change goes under it, needs

@@ -22,6 +22,14 @@ PORT = int(os.environ.get("PORT", "8080"))
 MAX_FILE = int(os.environ.get("MAX_FILE_MB", "300")) * 1024 * 1024
 MAX_TOTAL = int(os.environ.get("MAX_TOTAL_MB", "4096")) * 1024 * 1024
 FRAMES = os.environ.get("FRAME_ANCESTORS", "'self'")
+
+
+def game_origins(text):
+    """Addresses that may send live game data to the page (ADR 0003); anything else is dropped."""
+    return [o for o in text.split() if re.fullmatch(r"https?://[A-Za-z0-9.-]+(:\d+)?", o)]
+
+
+GAME_ORIGINS = " ".join(game_origins(os.environ.get("GAME_ORIGINS", "")))
 VERSION = re.sub(r"[^\w.-]", "", os.environ.get("VERSION", "dev"))
 OPEN_EDIT = os.environ.get("OPEN_EDIT", "") == "1"  # local testing only
 
@@ -33,7 +41,7 @@ TYPES = {
     "webp": "image/webp", "gif": "image/gif",
 }
 STATIC = {
-    "/audio.js": "text/javascript", "/parts.js": "text/javascript",
+    "/audio.js": "text/javascript", "/game.js": "text/javascript", "/parts.js": "text/javascript",
     "/app.js": "text/javascript", "/library.js": "text/javascript",
     "/fonts.css": "text/css",
     "/icon.svg": "image/svg+xml", "/app.webmanifest": "application/manifest+json",
@@ -166,6 +174,7 @@ class Handler(BaseHTTPRequestHandler):
                 page = f.read()
             if path == "/embed":
                 page = page.replace('<html lang="en">', '<html lang="en" class="embed">', 1)
+            page = page.replace("<head>", '<head>\n<meta name="game-origins" content="%s">' % GAME_ORIGINS, 1)
             return self.reply(200, page, "text/html; charset=utf-8")
         if path == "/sw.js":
             return self.reply(200, SW, "text/javascript; charset=utf-8")
