@@ -15,8 +15,10 @@ function gameFrame(T,f,m,prev){
  const L=m.playing?m.level:{beats:0,bass:0,chords:0,voices:0},v={low:Math.max(L.beats,L.bass),bass:L.bass,chords:L.chords,voices:L.voices,hiss:L.beats*.6};
  for(const[a,b,k]of GAME_BANDS)for(let i=a;i<=b;i++)T.spec[f*BINS+i]=v[k]*(.6+.4*Math.sin(Math.PI*(i-a+.5)/(b-a+1)));
  T.rms[f]=T.raw[f]=(L.beats+L.bass+L.chords+L.voices)/4;T.flux[f]=f>0?Math.min(1,fluxAt(T.spec,f)/10):0;T.bpm=m.bpm;
- if(!m.playing||prev&&prev.playing&&prev.beat===m.beat)return;
- const per=60/m.bpm*FPS,bf=Math.max(0,Math.round(f-m.at*per)),bar=n=>((n%4)+4)%4===0;
+ const per=60/m.bpm*FPS;
+ if(!m.playing){T.beats=T.beats.filter(x=>x<=f);T.bars=T.bars.filter(x=>x<=f);return} // stopped: no beats ahead
+ if(prev&&prev.playing&&prev.beat===m.beat)return;
+ const bf=Math.max(0,Math.round(f-m.at*per)),bar=n=>((n%4)+4)%4===0;
  // the beats guessed ahead give way to the real one
  T.beats=T.beats.filter(x=>x<bf-per/2);T.bars=T.bars.filter(x=>x<bf-per/2);
  T.beats.push(bf);if(bar(m.beat))T.bars.push(bf);if(L.beats>.3)T.hits.kick.push(bf);

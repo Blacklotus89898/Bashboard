@@ -55,3 +55,12 @@ test('stopped means silent, and a loud beat on a new beat is a kick', () => {
   G.gameFrame(T, 10, a, G.readGame(msg({beat: 3})));
   assert.deepEqual([...T.hits.kick], [10]);
 });
+
+test('a stop takes away the beats guessed ahead, so the lights stop with the music', () => {
+  const T = G.gameTrack();
+  G.gameFrame(T, 0, G.readGame(msg({beat: 0})), null);
+  assert.ok(T.beats.some(f => f > 30));
+  G.gameFrame(T, 30, G.readGame(msg({beat: 1, playing: false})), G.readGame(msg({beat: 0})));
+  assert.deepEqual([...T.beats].filter(f => f > 30), []);
+  assert.deepEqual([...T.bars].filter(f => f > 30), []);
+});

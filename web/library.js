@@ -14,7 +14,7 @@ if(embed){
  document.querySelector('.stage').append(el('div',{className:'bar'},pickT,next,open),st);B.hooks.say=s=>st.textContent=s;
  let loaded='',wanted=0;const cur=()=>songs().find(f=>f.name===pickT.value);
  async function play(){const f=cur();if(!f)return B.start();const me=++wanted;B.ensure().catch(()=>{});B.say('Fetching '+f.name+'…');try{const file=await fetchFile(f);if(me!==wanted)return;if(await B.loadSong(file)&&me===wanted){loaded=f.name;await B.start();st.textContent=f.name}}catch(e){B.say('Could not play '+f.name+'.')}}
- const old=$('play').onclick;$('play').onclick=()=>B.isPlaying()||(!cur()||loaded===cur().name)?old():play();
+ const old=$('play').onclick;$('play').onclick=()=>B.game().on||B.isPlaying()||(!cur()||loaded===cur().name)?old():play();
  next.onclick=()=>{if(pickT.options.length){pickT.selectedIndex=(pickT.selectedIndex+1)%pickT.options.length;play()}};pickT.onchange=play;B.hooks.end=()=>songs().length?next.onclick():0;
  get().then(()=>{pickT.replaceChildren(...songs().map(f=>el('option',{value:f.name,textContent:f.name})));if(!songs().length){pickT.hidden=next.hidden=true;st.textContent='The library is empty. Open the studio to add songs.'}
   const L=lib.looks,name=q.get('look')||'glance',o0=L[name]||Object.values(L)[0],tp=q.has('today')&&typeof todayScheme==='function'?todayScheme():null,o=o0&&tp&&SCHEMES[tp]?{...o0,pal:tp,colors:[...SCHEMES[tp]]}:o0;if(o)B.setLook(o);const p=lib.files.filter(f=>f.kind==='picture').slice(0,8);if(p.length)Promise.all(p.map(fetchFile)).then(B.loadPics).catch(()=>{})}).catch(()=>{st.textContent='The library did not answer.'});

@@ -89,18 +89,29 @@ def main():
             page = b.new_page(viewport={"width": 1280, "height": 800})
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.on("console", lambda m: m.type == "error" and errors.append(m.text))
-            page.goto(f"http://localhost:{PORT}/embed")
-            until("Bash.game().name === 'demo piece'")
-            page.evaluate("""() => { let beat = 0, k = 0;
+            # the game is already playing when the window opens: messages arrive before the demo piece is ready
+            page.add_init_script("""window.send = () => { let beat = 0, k = 0; clearInterval(window.sending);
                 window.sending = setInterval(() => { k++; if (k % 18 === 0) beat++;
                   const m = {type: 'backbeat', v: 1, playing: true, bpm: 100, beat, at: (k % 18) / 18, level: {beats: .8, bass: .5, chords: .4, voices: .3}};
                   window.dispatchEvent(new MessageEvent('message', {data: {...m, level: {beats: 1, bass: 1, chords: 1, voices: 1}}, origin: 'https://elsewhere.example'}));
-                  window.postMessage(m, '*'); }, 33); }""")
+                  window.postMessage(m, '*'); }, 33); }; window.send();""")
+            page.goto(f"http://localhost:{PORT}/embed")
             until("Bash.game().on && Bash.game().name === 'Backbeat' && Bash.game().beats >= 3")
             t0 = page.evaluate("Bash.game().t")
             page.wait_for_timeout(600)
             assert page.evaluate("Bash.game().t") - t0 > 0.3, "the game's time does not move"
+            page.wait_for_timeout(4000)  # the demo piece is ready by now and must not end the following
+            assert page.evaluate("Bash.game().on && Bash.game().name === 'Backbeat'"), "the demo piece ended the following"
             every_part()
+            # Stop in the embed ends the following without playing a library song, and it stays ended while the game sends
+            page.click("#play")
+            page.wait_for_timeout(1000)
+            assert page.evaluate("!Bash.game().on && !Bash.isPlaying() && Bash.game().name === 'demo piece'"), page.evaluate("Bash.game()")
+            # once the game has been quiet for 3 s it is followed again
+            page.evaluate("clearInterval(window.sending)")
+            page.wait_for_timeout(3500)
+            page.evaluate("window.send()")
+            until("Bash.game().on")
             page.evaluate("clearInterval(window.sending)")
             until("!Bash.game().on && Bash.game().name === 'demo piece' && document.getElementById('msg').textContent.includes('stopped sending')")
             page.evaluate("""() => window.dispatchEvent(new MessageEvent('message', {origin: 'https://elsewhere.example',

@@ -169,7 +169,7 @@ function now(){if(!T)return 0;if(live)return(performance.now()-live.t0)/1000;if(
 function ensure(){if(!ac){ac=new(window.AudioContext||webkitAudioContext)();out=ac.createGain();out.connect(ac.destination);recDest=ac.createMediaStreamDestination();out.connect(recDest)}return ac.resume()}
 function halt(){if(playing)pos=now();playing=false;if(src){src.onended=null;try{src.stop()}catch{}src=null}$('play').textContent=live||game?'Stop':'Play'}
 async function start(){if(!T)return;await ensure();if(idle)pos=0;idle=false;if(pos>=T.dur-.05)pos=0;src=ac.createBufferSource();src.buffer=T.buf;src.connect(out);t0=ac.currentTime+.03;src.start(t0,pos);playing=true;$('play').textContent='Pause';src.onended=()=>{halt();pos=0;if(rec)endRec();else if(before)start();else hooks.end?.()}}
-function setTrack(tr){stopLive(false);stopGame(false);halt();tr.lo=127;tr.hi=0;for(const n of tr.notes){tr.lo=Math.min(tr.lo,n.m);tr.hi=Math.max(tr.hi,n.m)}if(tr.lo>tr.hi){tr.lo=50;tr.hi=82}tr.lo-=2;tr.hi+=2;T=tr;pos=0;idle=true;idle0=performance.now();makeCuts();thumbs();if(!T.of){$('sound').value='orig';$('sound').disabled=T.exact||!T.notes.length;$('midi').disabled=!T.notes.length}}
+function setTrack(tr,own){if(own&&game){game.keep=tr;return}stopLive(false);stopGame(false);halt();tr.lo=127;tr.hi=0;for(const n of tr.notes){tr.lo=Math.min(tr.lo,n.m);tr.hi=Math.max(tr.hi,n.m)}if(tr.lo>tr.hi){tr.lo=50;tr.hi=82}tr.lo-=2;tr.hi+=2;T=tr;pos=0;idle=true;idle0=performance.now();makeCuts();thumbs();if(!T.of){$('sound').value='orig';$('sound').disabled=T.exact||!T.notes.length;$('midi').disabled=!T.notes.length}}
 const stock=scenes,isVid=f=>/^video\//.test(f.type)||/\.(mp4|m4v|mov|webm|mkv)$/i.test(f.name),isMidi=f=>/\.midi?$/i.test(f.name)||/midi/.test(f.type);
 async function openVideo(f){const v=document.createElement('video');v.muted=v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(f);await new Promise((a,b)=>{v.onloadeddata=a;v.onerror=()=>b(Error('no picture'));setTimeout(()=>b(Error('slow')),20000)});return{el:v,w:v.videoWidth,h:v.videoHeight}}
 let mine=null; // the pictures to go back to after a video
@@ -237,7 +237,7 @@ addEventListener('message',e=>{if(!GAME_FROM.includes(e.origin))return;const m=r
 function gameUi(on){$('play').textContent=on?'Stop':'Play';for(const i of['seek','sound','midi'])$(i).disabled=on}
 function startGame(){halt();gameOff=0;game={keep:T};gameReset();idle=false;pos=0;gameUi(true);say('Following Backbeat.')}
 function gameReset(){Object.assign(game,{t0:performance.now(),n:0,pki:0,prev:null,seen:performance.now()});T=gameTrack();makeCuts()}
-function stopGame(back=true,byHand=true){if(!game)return;if(rec)endRec();const G=game;game=null;gameOff=byHand?performance.now():0;gameUi(false);if(back&&G.keep)setTrack(G.keep)}
+function stopGame(back=true,byHand=true){if(!game)return;if(rec)endRec();const G=game;game=null;gameOff=byHand?performance.now():0;gameUi(false);if(back){if(G.keep)setTrack(G.keep);else T=null}}
 function gameTick(){if(!game||!T.game)return;const G=game,ms=performance.now();
  if(ms-G.seen>3000){stopGame(true,false);say('Backbeat stopped sending.');return}if(!G.last)return;
  let t=(ms-G.t0)/1000;if(t>=GAME_S){gameReset();t=0}const f=Math.floor(t*FPS);if(f<G.n)return;
@@ -264,6 +264,6 @@ window.claude?.use?.('downloads').then(d=>{dl=d;$('still').hidden=$('midi').hidd
 
 window.Bash={hooks,game:()=>({on:!!game,name:T?.name,beats:T?.beats?.length||0,t:now()}),loadSong,loadPics,start,halt,ensure,show,say,valid,isPlaying:()=>playing,isIdle:()=>idle,busy:()=>!!rec,look:()=>JSON.parse(JSON.stringify(S)),setLook(o){const v=valid(o);if(!v)return false;S=v;sel=null;makeCuts();fields();commit();return true},setSaver(f){dl={save:f};hooks.midi=(filename,data)=>f({filename,data});$('still').hidden=$('midi').hidden=false}};
 fields();listLooks();ui();loop();
-(async()=>{const id=++job,n=demoNotes();try{const tr=await analyse(await synth(n),n,()=>{});if(id===job){setTrack(tr);T.name='demo piece';say('Showing a demo piece, silent until you press Play.')}}catch(e){console.error(e);say('Add a song to begin.')}})();
+(async()=>{const id=++job,n=demoNotes();try{const tr=await analyse(await synth(n),n,()=>{});if(id===job){tr.name='demo piece';setTrack(tr,true);if(!game)say('Showing a demo piece, silent until you press Play.')}}catch(e){console.error(e);say('Add a song to begin.')}})();
 document.fonts?.ready.then(thumbs);{const tr=document.getElementById('tray');tr.addEventListener('pointerover',e=>{const b=e.target.closest?.('button');if(b&&b!==hov&&tr.contains(b))hoverTile(b)});tr.addEventListener('pointerleave',()=>{if(hov){hoverTile(null);thumbs()}})}Promise.all(Object.values(STYLES).map(s=>document.fonts.load(`${s.wt} 40px ${s.font}`))).then(thumbs).catch(()=>{});
 }
