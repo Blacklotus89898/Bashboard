@@ -232,7 +232,8 @@ $('mic').hidden=EMBED;
 // the server lists in GAME_ORIGINS count. Silence for 3 s brings the song back. Stopping by hand waits
 // for the game to go quiet before following it again.
 const GAME_FROM=(document.querySelector('meta[name="game-origins"]')?.content||'').split(/\s+/).filter(Boolean);let game=null,gameOff=0;
-addEventListener('message',e=>{if(!GAME_FROM.includes(e.origin))return;const m=readGame(e.data);if(!m)return;const ms=performance.now();
+const answered=new WeakSet();addEventListener('message',e=>{if(!GAME_FROM.includes(e.origin))return;const m=readGame(e.data);if(!m)return;if(e.source&&!answered.has(e.source)){answered.add(e.source);e.source.postMessage({type:'bashboard-ready'},e.origin)} // the game shows a framed poster only after this
+const ms=performance.now();
  if(!game){if(gameOff&&ms-gameOff<3000){gameOff=ms;return}if(rec||live)return;startGame()}game.last=m;game.seen=ms});
 function gameUi(on){$('play').textContent=on?'Stop':'Play';for(const i of['seek','sound','midi'])$(i).disabled=on}
 function startGame(){halt();gameOff=0;game={keep:T};gameReset();idle=false;pos=0;gameUi(true);say('Following Backbeat.')}
@@ -262,7 +263,7 @@ $('save').onclick=async()=>{try{await dl.save({filename:fname(ext),data:clip});r
 $('still').onclick=()=>cv.toBlob(async b=>{try{await dl.save({filename:fname('png'),data:b});rm('Picture saved.')}catch(e){rm('The picture was not saved. '+(e?.message||''))}});
 window.claude?.use?.('downloads').then(d=>{dl=d;$('still').hidden=$('midi').hidden=!d;if(d&&clip)$('save').hidden=false}).catch(()=>{});
 
-window.Bash={hooks,game:()=>({on:!!game,name:T?.name,beats:T?.beats?.length||0,t:now()}),loadSong,loadPics,start,halt,ensure,show,say,valid,isPlaying:()=>playing,isIdle:()=>idle,busy:()=>!!rec,look:()=>JSON.parse(JSON.stringify(S)),setLook(o){const v=valid(o);if(!v)return false;S=v;sel=null;makeCuts();fields();commit();return true},setSaver(f){dl={save:f};hooks.midi=(filename,data)=>f({filename,data});$('still').hidden=$('midi').hidden=false}};
+window.Bash={hooks,fit:fitShow,game:()=>({on:!!game,name:T?.name,beats:T?.beats?.length||0,t:now()}),loadSong,loadPics,start,halt,ensure,show,say,valid,isPlaying:()=>playing,isIdle:()=>idle,busy:()=>!!rec,look:()=>JSON.parse(JSON.stringify(S)),setLook(o){const v=valid(o);if(!v)return false;S=v;sel=null;makeCuts();fields();commit();return true},setSaver(f){dl={save:f};hooks.midi=(filename,data)=>f({filename,data});$('still').hidden=$('midi').hidden=false}};
 fields();listLooks();ui();loop();
 (async()=>{const id=++job,n=demoNotes();try{const tr=await analyse(await synth(n),n,()=>{});if(id===job){tr.name='demo piece';setTrack(tr,true);if(!game)say('Showing a demo piece, silent until you press Play.')}}catch(e){console.error(e);say('Add a song to begin.')}})();
 document.fonts?.ready.then(thumbs);{const tr=document.getElementById('tray');tr.addEventListener('pointerover',e=>{const b=e.target.closest?.('button');if(b&&b!==hov&&tr.contains(b))hoverTile(b)});tr.addEventListener('pointerleave',()=>{if(hov){hoverTile(null);thumbs()}})}Promise.all(Object.values(STYLES).map(s=>document.fonts.load(`${s.wt} 40px ${s.font}`))).then(thumbs).catch(()=>{});
