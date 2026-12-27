@@ -15,7 +15,7 @@ Read first: `README.md`, then `docs/adr/0001-browser-does-the-work.md` before an
 ```bash
 DATA_DIR=./data OPEN_EDIT=1 python3 bashboard/server.py   # http://localhost:8080
 python3 -m unittest discover -s tests                     # server
-node --test tests/audio.test.mjs tests/themes.test.mjs   # MIDI, FFT, note finding, schemes
+node --test tests/audio.test.mjs tests/themes.test.mjs tests/game.test.mjs   # MIDI, FFT, notes, schemes, game track
 python3 tests/smoke.py                                    # real browser (pip install playwright)
 python3 tests/visual.py                                   # every style against tests/visual.json (--update after an intended change)
 python3 scripts/screenshots.py                            # refresh docs/images after a visible change
@@ -27,6 +27,7 @@ python3 scripts/screenshots.py                            # refresh docs/images 
 
 ```
 web/audio.js     shared helpers, built-in pictures, analysis, piano, MIDI, demo piece
+web/game.js      live game source: Backbeat messages into a track (ADR 0003)
 web/parts.js     SCHEMES, STYLES, PARTS, and finish() (what a style does to a drawn part)
 web/app.js       studio state S, undo, dragging, playback, full screen, recording; window.Bash
 web/library.js   server library tab and /embed; talks to the app only through window.Bash

@@ -41,7 +41,7 @@ TYPES = {
     "webp": "image/webp", "gif": "image/gif",
 }
 STATIC = {
-    "/audio.js": "text/javascript", "/parts.js": "text/javascript",
+    "/audio.js": "text/javascript", "/game.js": "text/javascript", "/parts.js": "text/javascript",
     "/app.js": "text/javascript", "/library.js": "text/javascript",
     "/fonts.css": "text/css",
     "/icon.svg": "image/svg+xml", "/app.webmanifest": "application/manifest+json",
