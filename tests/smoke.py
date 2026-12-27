@@ -1,4 +1,4 @@
-"""Opens the app in a real browser: every part in every style, full screen, a song, the library, the microphone, and offline."""
+"""Opens the app in a real browser: every part in every style, full screen, a song, the library, the microphone, Backbeat, and offline."""
 import os
 import subprocess
 import sys
@@ -19,7 +19,8 @@ def main():
         w.setparams((1, 2, 22000, 0, "NONE", ""))
         w.writeframes(b"".join((b"\x00\x20" * 25 + b"\x00\xe0" * 25) for _ in range(880)))
     srv = subprocess.Popen([sys.executable, "bashboard/server.py"], cwd=ROOT,
-                           env={**os.environ, "DATA_DIR": data, "PORT": PORT, "OPEN_EDIT": "1"})
+                           env={**os.environ, "DATA_DIR": data, "PORT": PORT, "OPEN_EDIT": "1",
+                                "GAME_ORIGINS": f"http://localhost:{PORT}"})
     errors = []
     try:
         time.sleep(1)
@@ -81,6 +82,31 @@ def main():
             page.click("#mic")
             until("document.getElementById('msg').textContent.includes('Stopped listening')")
             assert not page.evaluate("document.getElementById('seek').disabled")
+            b.close()
+
+            # Backbeat sending live game data (ADR 0003): only from GAME_ORIGINS, back to the song when it stops
+            b = p.chromium.launch(channel=os.environ.get("CHANNEL"), args=["--no-proxy-server"])
+            page = b.new_page(viewport={"width": 1280, "height": 800})
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+            page.goto(f"http://localhost:{PORT}/embed")
+            until("Bash.game().name === 'demo piece'")
+            page.evaluate("""() => { let beat = 0, k = 0;
+                window.sending = setInterval(() => { k++; if (k % 18 === 0) beat++;
+                  const m = {type: 'backbeat', v: 1, playing: true, bpm: 100, beat, at: (k % 18) / 18, level: {beats: .8, bass: .5, chords: .4, voices: .3}};
+                  window.dispatchEvent(new MessageEvent('message', {data: {...m, level: {beats: 1, bass: 1, chords: 1, voices: 1}}, origin: 'https://elsewhere.example'}));
+                  window.postMessage(m, '*'); }, 33); }""")
+            until("Bash.game().on && Bash.game().name === 'Backbeat' && Bash.game().beats >= 3")
+            t0 = page.evaluate("Bash.game().t")
+            page.wait_for_timeout(600)
+            assert page.evaluate("Bash.game().t") - t0 > 0.3, "the game's time does not move"
+            every_part()
+            page.evaluate("clearInterval(window.sending)")
+            until("!Bash.game().on && Bash.game().name === 'demo piece' && document.getElementById('msg').textContent.includes('stopped sending')")
+            page.evaluate("""() => window.dispatchEvent(new MessageEvent('message', {origin: 'https://elsewhere.example',
+                data: {type: 'backbeat', v: 1, playing: true, bpm: 100, beat: 1, at: 0, level: {beats: 1, bass: 1, chords: 1, voices: 1}}}))""")
+            page.wait_for_timeout(300)
+            assert not page.evaluate("Bash.game().on"), "a message from another address was followed"
             b.close()
 
             # offline: the service worker's copy opens the studio with the network cut

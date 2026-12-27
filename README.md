@@ -75,6 +75,18 @@ by ear, so dense mixes come out rough. A MIDI file is exact.
 
 Set `FRAME_ANCESTORS` to the dashboard's address, or the browser refuses to show it.
 
+## Live from Backbeat
+
+Backbeat, the jam game in the [Burrow arcade](https://github.com/Blacklotus89898/Burrow), has a
+**Visuals** button that opens Bashboard's `/embed` in a second window and sends it the jam about
+30 times a second: the beat, the tempo and how loud the beats, bass, chords and voices are. The
+poster then follows the jam instead of a song: beat lights on the real beats, cuts on bars, each
+role lighting its part of the spectrum. When the game stops sending for 3 seconds, the song that
+was loaded comes back. Stop follows no more until the game has been quiet for 3 seconds.
+
+Only addresses listed in `GAME_ORIGINS` are listened to; with it empty, nothing is. Messages
+carry no sound and nothing is stored. Details: [ADR 0003](docs/adr/0003-live-game-source.md).
+
 ## Settings
 
 | Variable | Default | |
@@ -83,6 +95,7 @@ Set `FRAME_ANCESTORS` to the dashboard's address, or the browser refuses to show
 | `DATA_DIR` | `/data` | the library and saved looks |
 | `MAX_FILE_MB`, `MAX_TOTAL_MB` | `300`, `4096` | upload limits |
 | `FRAME_ANCESTORS` | `'self'` | who may embed it, e.g. `'self' https://glance.example.com` |
+| `GAME_ORIGINS` | empty | addresses that may send live game data, space-separated, e.g. `https://games.example.com` |
 | `OPEN_EDIT` | off | `1` lets anyone who can reach it upload and delete. Local use only |
 
 | Path | Who | |
