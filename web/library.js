@@ -9,6 +9,7 @@ const get=async()=>{const r=await fetch('api/library',{cache:'no-store'});if(!r.
 const fetchFile=async f=>{const r=await fetch(url(f.name));if(!r.ok)throw Error('file '+r.status);return new File([await r.blob()],f.name,{type:f.type})};
 const songs=()=>lib.files.filter(f=>f.kind!=='picture');
 
+if(embed&&q.has('bare')){document.documentElement.classList.add('bare');addEventListener('resize',()=>B.fit());B.fit()} // only the poster, for Backbeat's Mix & Bash
 if(embed){
  const pickT=el('select',{id:'pickT',ariaLabel:'Song'}),next=el('button',{id:'next',textContent:'Next'}),open=el('a',{href:'./',target:'_blank',rel:'noopener',textContent:'Open studio'}),st=el('p',{id:'st',role:'status'});
  document.querySelector('.stage').append(el('div',{className:'bar'},pickT,next,open),st);B.hooks.say=s=>st.textContent=s;
@@ -17,7 +18,7 @@ if(embed){
  const old=$('play').onclick;$('play').onclick=()=>B.game().on||B.isPlaying()||(!cur()||loaded===cur().name)?old():play();
  next.onclick=()=>{if(pickT.options.length){pickT.selectedIndex=(pickT.selectedIndex+1)%pickT.options.length;play()}};pickT.onchange=play;B.hooks.end=()=>songs().length?next.onclick():0;
  get().then(()=>{pickT.replaceChildren(...songs().map(f=>el('option',{value:f.name,textContent:f.name})));if(!songs().length){pickT.hidden=next.hidden=true;st.textContent='The library is empty. Open the studio to add songs.'}
-  const L=lib.looks,name=q.get('look')||'glance',o0=L[name]||Object.values(L)[0],tp=q.has('today')&&typeof todayScheme==='function'?todayScheme():null,o=o0&&tp&&SCHEMES[tp]?{...o0,pal:tp,colors:[...SCHEMES[tp]]}:o0;if(o)B.setLook(o);const p=lib.files.filter(f=>f.kind==='picture').slice(0,8);if(p.length)Promise.all(p.map(fetchFile)).then(B.loadPics).catch(()=>{})}).catch(()=>{st.textContent='The library did not answer.'});
+  const L=lib.looks,name=q.get('look')||'glance',o0=L[name]||Object.values(L)[0],tp=q.has('today')&&typeof todayScheme==='function'?todayScheme():null,o=o0&&tp&&SCHEMES[tp]?{...o0,pal:tp,colors:[...SCHEMES[tp]]}:o0;if(o)B.setLook(o);if(q.has('bare'))B.fit();const p=lib.files.filter(f=>f.kind==='picture').slice(0,8);if(p.length)Promise.all(p.map(fetchFile)).then(B.loadPics).catch(()=>{})}).catch(()=>{st.textContent='The library did not answer.'});
 }else{
  const tab=el('button',{textContent:'Library'});tab.dataset.t='lib';tab.setAttribute('role','tab');tab.setAttribute('aria-selected','false');document.querySelector('.tabs').append(tab);
  const file=el('input',{type:'file',multiple:true,id:'up',accept:'audio/*,video/*,image/*,.mid,.midi'}),list=el('div',{id:'files'}),looks=el('div',{id:'slooks'}),info=el('p',{role:'status'}),name=el('input',{id:'lname',value:'glance',maxLength:40}),saveL=el('button',{textContent:'Save look to homelab'});

@@ -84,6 +84,17 @@ def main():
             assert not page.evaluate("document.getElementById('seek').disabled")
             b.close()
 
+            # /embed?bare: only the poster, for Backbeat's Mix & Bash frame
+            b = p.chromium.launch(channel=os.environ.get("CHANNEL"), args=["--no-proxy-server"])
+            page = b.new_page(viewport={"width": 900, "height": 600})
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(f"http://localhost:{PORT}/embed?bare")
+            until("document.querySelector('.bar') !== null")
+            assert page.evaluate("getComputedStyle(document.querySelector('.bar')).display === 'none' && getComputedStyle(document.getElementById('st')).display === 'none'"), "bare still shows the controls"
+            until("Bash.look().shape === '1920x1080'")  # a wide frame gets a wide poster
+            assert page.evaluate("(r => r.width >= innerWidth * 0.9 || r.height >= innerHeight * 0.9)(document.querySelector('canvas').getBoundingClientRect())"), "the poster does not fill the frame"
+            b.close()
+
             # Backbeat sending live game data (ADR 0003): only from GAME_ORIGINS, back to the song when it stops
             b = p.chromium.launch(channel=os.environ.get("CHANNEL"), args=["--no-proxy-server"])
             page = b.new_page(viewport={"width": 1280, "height": 800})
